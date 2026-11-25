@@ -108,9 +108,17 @@ export async function mount(el) {
         try {
             const email = document.getElementById("pf-email").value.trim();
             if (!email) return;
-            await apiCuenta.patch("/empleado/perfil", { email });
-            msg.className = "perfil-msg ok"; msg.textContent = "Email actualizado.";
-            document.getElementById("pf-email-actual").textContent = email;
+            const r = await apiCuenta.patch("/empleado/perfil", { email });
+            // Email con confirmación (2026-11-25): el nuevo espera hasta abrir el enlace del correo;
+            // mientras tanto se sigue entrando con el anterior (`r.email` = el que vale hoy).
+            if (r && r.pendiente) {
+                msg.className = "perfil-msg ok";
+                msg.textContent = "Te mandamos un correo para confirmar el nuevo email; hasta entonces seguís entrando con el anterior.";
+            } else {
+                msg.className = "perfil-msg ok"; msg.textContent = "Email actualizado.";
+            }
+            document.getElementById("pf-email-actual").textContent = (r && r.email) || email;
+            document.getElementById("pf-email").value = (r && r.email) || email;
         } catch (e) { msg.className = "perfil-msg err"; msg.textContent = e.message; }
     });
 

@@ -6,7 +6,7 @@
 // sólo si no hay red. Así una versión nueva llega al toque (sin quedar pegado a una vieja,
 // el problema clásico de las PWA) y sin internet la app igual abre. La API (Railway) es
 // OTRO origen: no se toca ni se guarda nunca — los datos siempre son los del momento.
-const CACHE = "portal-0a4c77e";
+const CACHE = "portal-2d6ba01";
 
 self.addEventListener("install", () => self.skipWaiting());
 
