@@ -291,8 +291,8 @@
         <h3>🔒 Verificar identidad</h3>
         <p>Ingresá tus credenciales para visualizar los datos de salarios.</p>
         <div class="modal-row">
-            <label>Usuario</label>
-            <input type="text" id="auth-user" autocomplete="username">
+            <label>Email</label>
+            <input type="email" id="auth-user" autocomplete="username" inputmode="email" autocapitalize="off">
         </div>
         <div class="modal-row">
             <label>Contraseña</label>
@@ -1265,7 +1265,8 @@ async function confirmarPeriodoActual() {
 
 // ── Re-auth ──────────────────────────────────────────────────────────────────
 function pedirAuth() {
-    document.getElementById('auth-user').value = user.username;
+    // Se entra con el email (2026-11-25): se precarga el de la sesión si lo trae.
+    document.getElementById('auth-user').value = user.email || '';
     document.getElementById('auth-pass').value = '';
     document.getElementById('auth-err').textContent = '';
     document.getElementById('modal-auth').classList.add('open');
@@ -1282,7 +1283,7 @@ async function confirmarAuth() {
     const errEl = document.getElementById('auth-err');
     const btn   = document.getElementById('btn-auth-ok');
     errEl.textContent = '';
-    if (!u || !p) { errEl.textContent = 'Completá usuario y contraseña.'; return; }
+    if (!u || !p) { errEl.textContent = _t('Completá tu email y la contraseña.'); return; }
     btn.disabled = true;
     btn.innerHTML = '<span class="cp-orbit cp-mini"></span>Verificando...';
     try {

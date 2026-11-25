@@ -185,6 +185,14 @@
         });
     }
 
+    // Email sin confirmar (2026-11-25): manda de nuevo el enlace (al email nuevo si hay un cambio).
+    async function reenviarConfirmacion(id){
+        try {
+            const r = await api.post('/cadena/empleados/'+id+'/reenviar-confirmacion', {});
+            alert(_t(r.mensaje || 'Te reenviamos el correo de confirmación'));
+        } catch(e){ alert(_t(e.message)); }
+    }
+
     function render(){
         const cont = document.getElementById('lista');
         if (!_emps.length) {
@@ -223,8 +231,11 @@
                         ? `<div class="av" style="background-image:url('${escAttr(e.foto_url)}');background-size:cover;background-position:center;"></div>`
                         : `<div class="av">${_esc(_ini(e))}</div>`}
                     <div><div class="emp-n">${_esc(nombre||e.username||e.email)}</div>
-                        <div class="emp-m">${_esc(e.email||'(sin email — no puede entrar a la web)')}${e.username?' · usuario: '+_esc(e.username):''}${e.telefono?' · '+_esc(e.telefono):''}</div></div>
+                        <div class="emp-m">${_esc(e.email||'')}${e.username?' · usuario: '+_esc(e.username):''}${e.telefono?' · '+_esc(e.telefono):''}</div>
+                        ${!e.email_confirmado_en ? `<div class="emp-m" style="color: var(--fg-a38, #c2410c);font-weight:600;">${_esc(_t('Pendiente de confirmación'))}</div>` : ''}
+                        ${e.email_nuevo ? `<div class="emp-m">${_esc(_t('Esperando confirmar {0}', {0: e.email_nuevo}))}</div>` : ''}</div>
                     <div class="acc">
+                        ${(!e.email_confirmado_en || e.email_nuevo) ? `<button class="btn-sm" onclick="reenviarConfirmacion(${e.id})">${_esc(_t('Reenviar correo'))}</button>` : ''}
                         <button class="btn-sm" onclick="abrirModal(${e.id})">✏️ Editar</button>
                         <button class="btn-sm danger" onclick="borrar(${e.id}, '${_esc(e.username)}')">🗑</button>
                     </div>
