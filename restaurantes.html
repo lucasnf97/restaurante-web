@@ -67,6 +67,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
         <button class="tab" id="tab-ger" onclick="verTab('ger')">🧑‍💼 Gerentes</button>
         <button class="tab" id="tab-cod" onclick="verTab('cod')">🌍 Códigos</button>
         <button class="tab" id="tab-uso" onclick="verTab('uso')">📊 Uso de datos</button>
+        <button class="tab" id="tab-seg" onclick="verTab('seg')">🔐 Seguridad</button>
     </div>
 
 
@@ -131,6 +132,37 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
                 <thead><tr><th>Cód.</th><th>Nombre</th><th>Gerentes</th><th>Estado</th><th>Creado</th><th>Acciones</th></tr></thead>
                 <tbody id="rest-body"><tr><td colspan="6" class="empty">Cargando…</td></tr></tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- ════════ SEGURIDAD (hardening caso 2, 2026-11-26) ════════ -->
+    <!-- La clave y el código del super-admin los elige el dueño acá: nunca pasan por nadie más.
+         Esta cuenta sube el instalador que ejecutan todas las cajas. -->
+    <div id="view-seg" style="display:none;">
+        <div class="card">
+            <h3>🔑 Contraseña del super-admin</h3>
+            <div class="hint" style="margin-bottom:8px;">Al menos 12 caracteres. Después de cambiarla, la próxima vez que publiques el programa te va a pedir las credenciales nuevas.</div>
+            <div class="grid">
+                <div class="field"><label>Contraseña actual</label><input type="password" id="seg-actual" autocomplete="current-password"></div>
+                <div class="field"><label>Contraseña nueva</label><input type="password" id="seg-nueva" autocomplete="new-password"></div>
+                <div class="field"><label>Repetí la contraseña nueva</label><input type="password" id="seg-nueva2" autocomplete="new-password"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-primary" onclick="cambiarClaveSA()">Cambiar contraseña</button>
+                <span class="msg" id="seg-msg-clave"></span>
+            </div>
+        </div>
+        <div class="card">
+            <h3>🧭 Código de acceso del super-admin</h3>
+            <div class="hint" style="margin-bottom:8px;">Es lo que escribís como código de restaurante para entrar a esta consola. Al menos 8 caracteres: letras, números, - o _.</div>
+            <div class="grid">
+                <div class="field"><label>Contraseña actual</label><input type="password" id="seg-clave-cod" autocomplete="current-password"></div>
+                <div class="field"><label>Código nuevo</label><input type="text" id="seg-codigo" autocomplete="off"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-primary" onclick="cambiarCodigoSA()">Cambiar código</button>
+                <span class="msg" id="seg-msg-cod"></span>
+            </div>
         </div>
     </div>
 
@@ -375,10 +407,12 @@ function verTab(t){
     document.getElementById('view-ger').style.display  = t==='ger'  ? '' : 'none';
     document.getElementById('view-cod').style.display  = t==='cod'  ? '' : 'none';
     document.getElementById('view-uso').style.display  = t==='uso'  ? '' : 'none';
+    document.getElementById('view-seg').style.display  = t==='seg'  ? '' : 'none';
     document.getElementById('tab-rest').classList.toggle('active', t==='rest');
     document.getElementById('tab-ger').classList.toggle('active', t==='ger');
     document.getElementById('tab-cod').classList.toggle('active', t==='cod');
     document.getElementById('tab-uso').classList.toggle('active', t==='uso');
+    document.getElementById('tab-seg').classList.toggle('active', t==='seg');
     if(t==='cod'){ cargarCodigos(); cargarPaisesCiudades(); }
     if(t==='ger'){ cargarCodigoGerente(); }
     if(t==='uso'){ cargarUso(); }
@@ -417,6 +451,38 @@ async function guardarCodigoGerente(){
         msg.textContent='✓ Guardado'; msg.style.color='#16a34a';
         setTimeout(()=>{ msg.textContent=''; }, 2500);
     }catch(e){ msg.textContent='Error: '+(e.message||e); msg.style.color='#dc2626'; }
+}
+
+// ── Seguridad del super-admin (hardening caso 2, 2026-11-26) ───
+function _segMsg(id, texto, ok){
+    const el = document.getElementById(id);
+    el.textContent = texto; el.style.color = ok ? '#16a34a' : '#dc2626';
+}
+async function cambiarClaveSA(){
+    const actual = document.getElementById('seg-actual').value;
+    const nueva  = document.getElementById('seg-nueva').value;
+    const nueva2 = document.getElementById('seg-nueva2').value;
+    if(!actual || !nueva){ _segMsg('seg-msg-clave', _t('Completá la contraseña actual y la nueva.'), false); return; }
+    if(nueva !== nueva2){ _segMsg('seg-msg-clave', _t('Las contraseñas nuevas no coinciden.'), false); return; }
+    if(nueva.length < 12){ _segMsg('seg-msg-clave', _t('La contraseña nueva tiene que tener al menos 12 caracteres.'), false); return; }
+    try{
+        await api.post('/superadmin/clave', { actual, nueva });
+        ['seg-actual','seg-nueva','seg-nueva2'].forEach(id => document.getElementById(id).value = '');
+        _segMsg('seg-msg-clave', _t('✓ Contraseña cambiada. La próxima publicación del programa te va a pedir las credenciales nuevas.'), true);
+    }catch(e){ _segMsg('seg-msg-clave', _t(e.message || String(e)), false); }
+}
+async function cambiarCodigoSA(){
+    const clave  = document.getElementById('seg-clave-cod').value;
+    const codigo = document.getElementById('seg-codigo').value.trim();
+    if(!clave || !codigo){ _segMsg('seg-msg-cod', _t('Completá la contraseña actual y el código nuevo.'), false); return; }
+    if(codigo.length < 8 || !/^[A-Za-z0-9_-]+$/.test(codigo)){
+        _segMsg('seg-msg-cod', _t('El código tiene que tener al menos 8 caracteres (letras, números, - o _).'), false); return;
+    }
+    try{
+        await api.post('/superadmin/codigo', { clave, codigo });
+        document.getElementById('seg-clave-cod').value = '';
+        _segMsg('seg-msg-cod', _t('✓ Código cambiado: desde ahora entrás con «{0}». Anotalo.', {0: codigo}), true);
+    }catch(e){ _segMsg('seg-msg-cod', _t(e.message || String(e)), false); }
 }
 
 // ── Selección de gerentes para un restaurante nuevo (modal) ───
