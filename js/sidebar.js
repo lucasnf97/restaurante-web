@@ -79,6 +79,7 @@
                 { href: "historicos.html",            icon: "📈", label: "Históricos" },
                 { href: "ventas-estadisticas.html",   icon: "🛒", label: "Est. de Ventas" },
                 { href: "estadisticas-personal.html", icon: "👥", label: "Est. de Personal" },
+                { href: "reservas-estadisticas.html", icon: "📅", label: "Est. de Reservas", mod: "reservas" },
             ]
         },
         { href: "importar-ventas.html", icon: "📥", label: "Importar", mod: "importar", perm: ["acceso_importar"] },

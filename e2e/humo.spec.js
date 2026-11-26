@@ -29,7 +29,7 @@ const PAGINAS = [
   "facturas.html", "fichajes.html", "historicos.html", "horarios.html",
   "importar-ventas.html", "index.html", "mensajes.html", "mesas.html", "online.html",
   "preview-dashboard.html", "privacidad.html", "productos.html", "reserva.html",
-  "reservas.html", "restablecer.html", "restaurantes.html", "salarios.html",
+  "reservas-estadisticas.html", "reservas.html", "restablecer.html", "restaurantes.html", "salarios.html",
   "social.html", "stock.html", "tareas.html", "terminos.html", "usuarios.html",
   "ventas-estadisticas.html",
 ];

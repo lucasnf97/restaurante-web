@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurante — Estadísticas de Reservas</title>
+<script id="tema-boot">try{var s=localStorage.getItem('token'),k='@anon';if(s){var p=JSON.parse(atob(s.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));k=(p.admin_override||p.rol==='superadmin')?'@super':(p.sub||'@anon');}var t=localStorage.getItem('tema::'+k)||localStorage.getItem('tema_ultimo')||'auto';document.documentElement.dataset.tema=(t==='auto')?(matchMedia('(prefers-color-scheme:dark)').matches?'oscuro':'claro'):t;}catch(e){}</script>
+<link rel="stylesheet" href="css/tema.css?v=5">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); min-height:100vh; }
+
+.navbar {
+    background:#1a1a2e; color:white; padding:0 32px; height:60px;
+    display:flex; align-items:center; justify-content:space-between;
+    position:fixed; top:0; left:0; right:0; z-index:200;
+}
+.navbar-brand { font-size:18px; font-weight:700; }
+.navbar-links  { display:flex; gap:12px; align-items:center; }
+.btn-logout {
+    background:transparent; border: 1px solid var(--ac, #4f46e5); color: var(--nav-tx, #a5b4fc);
+    padding:6px 14px; border-radius:6px; cursor:pointer; font-size:13px;
+}
+.btn-logout:hover { background: var(--ac, #4f46e5); color: var(--tx-inv, white); }
+
+.content { margin-top:60px; padding:24px 28px; max-width:1500px; margin-left:auto; margin-right:auto; }
+
+/* ── Header + rango ─────────────────────────────────────────── */
+.page-header { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; }
+.page-title { font-size:20px; font-weight:800; color: var(--tx, #1a1a2e); }
+.periodo-label { font-size:13px; color: var(--tx-3, #6b7280); margin-top:2px; }
+.rango { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.rango select, .rango input {
+    border: 1px solid var(--bd-3, #d1d5db); border-radius:8px; padding:8px 10px; font-size:14px;
+    background: var(--sup, #fff); color: var(--tx, #1a1a2e);
+}
+.rango input { width:130px; }
+.rango .sep { color: var(--tx-3, #6b7280); font-size:13px; }
+.btn-primary {
+    background:#4f46e5; color:#fff; border:none; padding:9px 18px; border-radius:8px;
+    font-size:13px; font-weight:700; cursor:pointer;
+}
+.btn-primary:hover { background:#4338ca; }
+
+/* ── Secciones y tarjetas ───────────────────────────────────── */
+.sec { margin-bottom:28px; }
+.sec-title { font-size:17px; font-weight:800; color: var(--tx, #1a1a2e); margin-bottom:12px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.sec-sub { font-size:12.5px; color: var(--tx-3, #6b7280); font-weight:400; }
+.stat-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:14px; }
+.stat-card { background: var(--sup, #fff); border-radius:12px; box-shadow: var(--sh-1, 0 2px 8px rgba(0,0,0,.06)); padding:14px 16px; }
+.stat-lbl { font-size:11.5px; color: var(--tx-3, #6b7280); font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+.stat-val { font-size:22px; font-weight:800; color: var(--tx, #1a1a2e); margin-top:4px; }
+.stat-hint { font-size:11.5px; color: var(--tx-3, #6b7280); margin-top:3px; }
+.var-sube { color: var(--ok-tx, #047857); font-weight:700; }
+.var-baja { color: var(--pel-tx, #b91c1c); font-weight:700; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+@media (max-width:980px) { .grid-2 { grid-template-columns:1fr; } }
+.panel { background: var(--sup, #fff); border-radius:12px; box-shadow: var(--sh-1, 0 2px 8px rgba(0,0,0,.06)); padding:16px 18px; margin-bottom:14px; }
+.panel h4 { font-size:13.5px; font-weight:700; color: var(--tx-2, #374151); margin-bottom:4px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.panel .nota { font-size:12px; color: var(--tx-3, #6b7280); margin-bottom:10px; }
+.chart-box { position:relative; height:260px; }
+.chart-box.alto { height:300px; }
+
+/* ── Tabla del pronóstico ───────────────────────────────────── */
+.tbl-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; padding:8px 10px; color: var(--tx-3, #6b7280); font-size:11.5px; text-transform:uppercase;
+     letter-spacing:.3px; border-bottom: 2px solid var(--bd-4, #f0f0f0); white-space:nowrap; }
+td { padding:8px 10px; border-bottom: 1px solid var(--bd-4, #f6f6f6); color: var(--tx-13, #1f2937); white-space:nowrap; }
+td.num, th.num { text-align:right; }
+tr.fila-dia { cursor:pointer; }
+tr.fila-dia:hover td { background: var(--sup-2, #fafaff); }
+tr.fila-dia.hoy td:first-child { font-weight:800; }
+tr.explica td { white-space:normal; color: var(--tx-2, #374151); font-size:12.5px; line-height:1.5; background: var(--sup-2, #fafaff); }
+.muted { color: var(--tx-3, #6b7280); font-size:12px; }
+.conf { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11.5px; font-weight:700; }
+.conf-alta  { background: var(--ok-sf, #ecfdf5);  color: var(--ok-tx, #047857); }
+.conf-media { background: var(--av-sf, #fffbeb); color: var(--av-tx, #92400e); }
+.conf-baja  { background: var(--sup-3, #f3f4f6);  color: var(--tx-3, #6b7280); }
+.empty { color: var(--tx-3, #6b7280); font-size:13px; padding:18px; text-align:center; }
+
+.tgl { display:inline-flex; border: 1px solid var(--bd, #e5e7eb); border-radius:8px; overflow:hidden; }
+.tgl button { background: var(--sup, #fff); border:none; padding:5px 11px; font-size:12px; cursor:pointer; color: var(--tx-3, #6b7280); }
+.tgl button.on { background: var(--ac, #4f46e5); color: var(--tx-inv, #fff); }
+</style>
+<link rel="stylesheet" href="css/movil.css?v=1">
+</head>
+<body>
+<nav class="navbar">
+    <div class="navbar-brand">🍽️ Gestión Restaurante</div>
+    <div class="navbar-links">
+        <button class="btn-logout" onclick="logout()" data-i18n>Cerrar sesión</button>
+    </div>
+</nav>
+
+<div class="content">
+    <div class="page-header">
+        <div>
+            <div class="page-title" data-i18n>📅 Estadísticas de reservas</div>
+            <div class="periodo-label" id="er-periodo"></div>
+        </div>
+        <div class="rango">
+            <select id="er-preset">
+                <option value="30" data-i18n>Últimos 30 días</option>
+                <option value="90" data-i18n>Últimos 90 días</option>
+                <option value="365" selected data-i18n>Últimos 12 meses</option>
+                <option value="anio" data-i18n>Este año</option>
+                <option value="anio_pasado" data-i18n>Año pasado</option>
+                <option value="otro" data-i18n>Otro rango</option>
+            </select>
+            <input type="date" id="er-desde">
+            <span class="sep">–</span>
+            <input type="date" id="er-hasta">
+            <button class="btn-primary" id="er-cargar" data-i18n>Cargar</button>
+        </div>
+    </div>
+
+    <div id="er-cuerpo"><div class="empty" data-i18n>Cargando…</div></div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/i18n/comun.js"></script>
+<script src="js/i18n/reservas-estadisticas.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/api.js"></script>
+<script>
+requireAuth();
+requirePermiso('acceso_estadisticas', 'acceso_facturacion');
+
+(function () {
+    /* Colores por ENTIDAD (nunca por ranking), validados con el validador de dataviz en
+       claro (#fff) y oscuro (#1b1d26). El naranja tiene un tono propio en oscuro: el de
+       claro se sale de la banda de luminosidad. Las cifras van siempre en tinta de texto. */
+    const oscuro = () => document.documentElement.dataset.tema === 'oscuro';
+    const C = () => ({
+        azul: '#2a78d6', verde: '#008300', rojo: '#e34948', gris: '#9ca3af',
+        naranja: oscuro() ? '#dc5f2c' : '#eb6834',
+    });
+    const tcol = (t, r) => (window.Tema && window.Tema.color) ? window.Tema.color(t, r) : r;
+    const LOC = { es: 'es-ES', en: 'en-GB', da: 'da-DK' }[window.I18N ? I18N.idioma() : 'es'] || 'es-ES';
+    const fmtI = v => new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 }).format(v || 0);
+    const fmt1 = v => new Intl.NumberFormat(LOC, { maximumFractionDigits: 1 }).format(v || 0);
+    const T = (s, v) => (window._t ? _t(s, v) : s.replace(/\{(\d+)\}/g, (m, i) => (v && v[i] != null ? v[i] : m)));
+    const fechaCorta = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}`; };
+    const fechaLarga = iso => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
+
+    let charts = {};
+    let datos = null;
+    let llegadasModo = 'comensales';
+
+    function chart(id, cfg) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        charts[id]?.destroy();
+        charts[id] = new Chart(el, cfg);
+    }
+
+    const ejes = (apilado = false, horizontal = false) => {
+        const valor = { beginAtZero: true, stacked: apilado, grid: { color: tcol('--bd', '#f0f0f0') },
+                        ticks: { font: { size: 11 }, precision: 0 } };
+        const cat = { stacked: apilado, grid: { display: false }, ticks: { font: { size: 11 } } };
+        return horizontal ? { x: valor, y: cat } : { x: cat, y: valor };
+    };
+
+    function barras(id, labels, series, opts = {}) {
+        const apilado = series.length > 1;
+        chart(id, {
+            type: 'bar',
+            data: { labels, datasets: series.map(s => ({
+                label: s.label, data: s.data, backgroundColor: s.color,
+                borderColor: tcol('--sup', '#fff'), borderWidth: apilado ? 1 : 0,
+                borderRadius: 4, maxBarThickness: opts.grosor || 34,
+            })) },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                indexAxis: opts.horizontal ? 'y' : 'x',
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: apilado, position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label || ''}${ctx.dataset.label ? ': ' : ''}${(opts.fmt || fmtI)(opts.horizontal ? ctx.parsed.x : ctx.parsed.y)}` } },
+                },
+                scales: ejes(apilado, opts.horizontal),
+            },
+        });
+    }
+
+    function dona(id, items) {
+        const vis = items.filter(x => x.valor > 0);
+        const tot = vis.reduce((s, x) => s + x.valor, 0) || 1;
+        chart(id, {
+            type: 'doughnut',
+            data: { labels: vis.map(x => x.label),
+                    datasets: [{ data: vis.map(x => x.valor), backgroundColor: vis.map(x => x.color),
+                                 borderColor: tcol('--sup', '#fff'), borderWidth: 2 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false, cutout: '58%',
+                plugins: {
+                    // La leyenda lleva la cifra y el %: la identidad nunca depende sólo del color.
+                    legend: { position: 'right', labels: { boxWidth: 12, font: { size: 12 },
+                        generateLabels: ch => Chart.overrides.doughnut.plugins.legend.labels.generateLabels(ch)
+                            .map((l, i) => ({ ...l, text: `${vis[i].label}: ${fmtI(vis[i].valor)} (${Math.round(vis[i].valor / tot * 100)} %)` })) } },
+                    tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${fmtI(ctx.parsed)} (${Math.round(ctx.parsed / tot * 100)} %)` } },
+                },
+            },
+        });
+    }
+
+    /* ── KPIs ───────────────────────────────────────────────── */
+    function variacion(pct) {
+        if (pct == null) return '';
+        const cls = pct > 0 ? 'var-sube' : (pct < 0 ? 'var-baja' : '');
+        const fl = pct > 0 ? '▲' : (pct < 0 ? '▼' : '=');
+        return `<span class="${cls}">${fl} ${fmt1(Math.abs(pct))} %</span> ${esc(T('vs. el mismo período del año pasado'))}`;
+    }
+
+    function tarjeta(lbl, val, hint) {
+        return `<div class="stat-card"><div class="stat-lbl">${esc(lbl)}</div>
+                <div class="stat-val">${val}</div><div class="stat-hint">${hint || ''}</div></div>`;
+    }
+
+    function htmlKpis(j) {
+        const r = j.resumen, ap = j.anio_pasado || {}, tm = j.tiempo_en_mesa;
+        return `<div class="stat-row">
+            ${tarjeta(T('Comensales'), fmtI(r.comensales), variacion(ap.var_comensales_pct) || esc(T('los que vinieron, con o sin reserva')))}
+            ${tarjeta(T('Mesas atendidas'), fmtI(r.mesas),
+                r.mesas ? esc(T('{0} sin reserva ({1} %)', { 0: fmtI(r.mesas_sin_reserva), 1: fmt1(r.pct_sin_reserva) })) : '')}
+            ${tarjeta(T('Reservas'), fmtI(r.reservas), variacion(ap.var_reservas_pct))}
+            ${tarjeta(T('Personas por mesa'), r.promedio_por_mesa != null ? fmt1(r.promedio_por_mesa) : '—', '')}
+            ${tarjeta(T('No vinieron'), r.pct_no_vino != null ? `${fmt1(r.pct_no_vino)} %` : '—',
+                esc(T('{0} reservas sin presentarse', { 0: fmtI(j.estado.no_vino) })))}
+            ${tarjeta(T('Canceladas'), r.pct_canceladas != null ? `${fmt1(r.pct_canceladas)} %` : '—',
+                esc(T('{0} reservas', { 0: fmtI(j.estado.canceladas) })))}
+            ${tarjeta(T('Tiempo en la mesa'), tm.promedio_min != null ? `${fmtI(tm.promedio_min)} min` : '—',
+                tm.mesas ? esc(T('promedio de {0} mesas cobradas', { 0: fmtI(tm.mesas) })) : '')}
+        </div>`;
+    }
+
+    /* ── Pronóstico ─────────────────────────────────────────── */
+    function explicar(d, p) {
+        const partes = [];
+        if (d.motivo === 'cerrado') {
+            return T('En las últimas {0} semanas no vino nadie ese día de la semana: se prevé cerrado.',
+                     { 0: p.ventana.semanas_historia });
+        }
+        if (d.motivo === 'sin_datos') {
+            if (!p.hay_patron) {
+                partes.push(T('En las últimas {0} semanas hubo comensales en {1} días, y hacen falta al menos {2} para leer un patrón.',
+                    { 0: p.ventana.semanas_historia, 1: p.ventana.dias_con_dato, 2: p.ventana.minimo_dias }));
+            }
+            partes.push(T('No hay datos suficientes para prever este día.'));
+        } else {
+            if (d.muestras.length > 1) {
+                partes.push(T('Las dos semanas anteriores, ese día vinieron {0} y {1} comensales (media {2}).',
+                    { 0: fmtI(d.muestras[0]), 1: fmtI(d.muestras[1]), 2: fmt1(d.base_reciente) }));
+            } else if (d.muestras.length === 1) {
+                partes.push(T('La semana anterior, ese día vinieron {0} comensales.', { 0: fmtI(d.muestras[0]) }));
+            }
+            if (d.muestras_descartadas) {
+                partes.push(T('Se descartó un día sin comensales por tratarse de un cierre excepcional.'));
+            }
+            if ((d.motivo === 'mezcla' || d.motivo === 'solo_anio_pasado') && p.factor_anual) {
+                const f = p.factor_anual;
+                partes.push(T(f.pct >= 0
+                    ? 'El mismo día del año pasado vinieron {0}; ahora vienen un {1} % más por día de servicio, así que equivale a {2}.'
+                    : 'El mismo día del año pasado vinieron {0}; ahora vienen un {1} % menos por día de servicio, así que equivale a {2}.',
+                    { 0: fmtI(d.anio_pasado), 1: fmt1(Math.abs(f.pct)), 2: fmtI(d.anio_pasado_ajustado) }));
+            }
+            if (d.motivo === 'mezcla') {
+                partes.push(T('La previsión pesa lo reciente al {0} % y el año pasado al {1} %.',
+                    { 0: Math.round(p.pesos.reciente * 100), 1: Math.round(p.pesos.anio_pasado * 100) }));
+            }
+        }
+        if (d.prevision != null && d.comensales_reservados > d.prevision) {
+            partes.push(T('Ya hay más comensales reservados ({0}) que los previstos ({1}): se toma lo reservado.',
+                { 0: fmtI(d.comensales_reservados), 1: fmtI(d.prevision) }));
+        }
+        return partes.join(' ');
+    }
+
+    const CONF = { alta: 'Confianza alta', media: 'Confianza media', baja: 'Confianza baja' };
+
+    function htmlPronostico(j) {
+        const p = j.pronostico;
+        const prox7 = p.dias.slice(0, 7);
+        const esp7 = prox7.filter(d => d.esperados != null);
+        const res7 = prox7.reduce((s, d) => s + d.comensales_reservados, 0);
+        const resumen = esp7.length === prox7.length
+            ? T('Próximos 7 días: {0} comensales esperados, {1} ya reservados.',
+                { 0: fmtI(esp7.reduce((s, d) => s + d.esperados, 0)), 1: fmtI(res7) })
+            : T('Próximos 7 días: {0} comensales ya reservados.', { 0: fmtI(res7) });
+        const filas = p.dias.map((d, i) => {
+            const nombre = i === 0 ? T('Hoy') : T(d.nombre);
+            return `<tr class="fila-dia${i === 0 ? ' hoy' : ''}" data-i="${i}">
+                <td>${esc(nombre)} <span class="muted">${fechaCorta(d.fecha)}</span></td>
+                <td class="num">${fmtI(d.comensales_reservados)} <span class="muted">${esc(T('({0} reservas)', { 0: fmtI(d.reservas) }))}</span></td>
+                <td class="num"><b>${d.cerrado ? esc(T('Cerrado')) : (d.esperados != null ? fmtI(d.esperados) : '—')}</b></td>
+                <td class="num">${d.anio_pasado != null ? fmtI(d.anio_pasado) : '—'}</td>
+                <td><span class="conf conf-${d.confianza}" title="${esc(T(d.confianza_porque))}">${esc(T(CONF[d.confianza]))}</span></td>
+            </tr>
+            <tr class="explica" id="er-exp-${i}" hidden><td colspan="5">${esc(explicar(d, p))}</td></tr>`;
+        }).join('');
+        return `<div class="sec">
+            <div class="sec-title">${esc(T('Próximos {0} días', { 0: p.dias.length }))}
+                <span class="sec-sub">${esc(resumen)}</span></div>
+            <div class="panel">
+                <div class="nota">${esc(T('Esperados = lo que suele venir ese día de la semana (las últimas semanas y el mismo día del año pasado), nunca menos de lo ya reservado. Orienta, no decide. Tocá un día para ver cómo se calculó.'))}</div>
+                <div class="chart-box"><canvas id="er-ch-pron"></canvas></div>
+            </div>
+            <div class="panel tbl-wrap"><table>
+                <thead><tr><th>${esc(T('Día'))}</th><th class="num">${esc(T('Ya reservados'))}</th>
+                    <th class="num">${esc(T('Esperados'))}</th><th class="num">${esc(T('Año pasado'))}</th>
+                    <th>${esc(T('Confianza'))}</th></tr></thead>
+                <tbody>${filas}</tbody></table></div>
+        </div>`;
+    }
+
+    /* ── Armado de la página ───────────────────────────────── */
+    function panel(id, titulo, nota, extra = '', alto = false) {
+        return `<div class="panel"><h4><span>${esc(titulo)}</span>${extra}</h4>
+            ${nota ? `<div class="nota">${esc(nota)}</div>` : '<div class="nota"></div>'}
+            <div class="chart-box${alto ? ' alto' : ''}"><canvas id="${id}"></canvas></div></div>`;
+    }
+
+    function render() {
+        const j = datos;
+        const r = j.resumen;
+        document.getElementById('er-periodo').textContent =
+            T('Del {0} al {1}', { 0: fechaLarga(j.rango.desde), 1: fechaLarga(j.rango.hasta) });
+        const sinDatos = !r.reservas && !r.mesas;
+        const tglLlegadas = `<span class="tgl" id="er-tgl-lleg">
+            <button data-m="comensales" class="${llegadasModo === 'comensales' ? 'on' : ''}">${esc(T('Comensales'))}</button>
+            <button data-m="mesas" class="${llegadasModo === 'mesas' ? 'on' : ''}">${esc(T('Mesas'))}</button></span>`;
+        document.getElementById('er-cuerpo').innerHTML = `
+            ${htmlPronostico(j)}
+            <div class="sec">
+                <div class="sec-title">${esc(T('El período elegido'))}</div>
+                ${sinDatos ? `<div class="panel"><div class="empty">${esc(T('No hay reservas ni mesas atendidas en este período.'))}</div></div>` : `
+                ${htmlKpis(j)}
+                ${panel('er-ch-dia', T('Comensales por día'), T('Los que vinieron, con o sin reserva.'), '', true)}
+                <div class="grid-2">
+                    ${panel('er-ch-lleg', T('Llegadas por horario'), T('Hora en que se sentaron, de a 15 minutos.'), tglLlegadas)}
+                    ${panel('er-ch-sem', T('Comensales por día de la semana'), T('Promedio de los días que se atendió.'))}
+                </div>
+                <div class="grid-2">
+                    ${panel('er-ch-grupos', T('Tamaño de las mesas'), T('Cuántas mesas vinieron con cada cantidad de personas.'))}
+                    ${panel('er-ch-tiempo', T('Tiempo en la mesa'), T('De que se abre la cuenta a que se cobra.'))}
+                </div>
+                <div class="grid-2">
+                    ${panel('er-ch-crea', T('A qué hora se reserva'), T('Cuándo se cargó cada reserva (no las mesas sin reserva).'))}
+                    ${panel('er-ch-anti', T('Con cuánta anticipación'), T('Días entre que se reserva y la fecha de la reserva.'))}
+                </div>
+                <div class="grid-2">
+                    ${panel('er-ch-estado', T('Qué pasó con las reservas'), T('"No vinieron": reservas de un día pasado que nunca se sentaron ni se cancelaron.'))}
+                    ${panel('er-ch-origen', T('Por dónde llegaron'), T('Sin contar las canceladas.'))}
+                </div>`}
+            </div>`;
+
+        // Interacciones
+        document.querySelectorAll('tr.fila-dia').forEach(tr => tr.addEventListener('click', () => {
+            const ex = document.getElementById(`er-exp-${tr.dataset.i}`);
+            if (ex) ex.hidden = !ex.hidden;
+        }));
+        document.querySelectorAll('#er-tgl-lleg button').forEach(b => b.addEventListener('click', () => {
+            llegadasModo = b.dataset.m;
+            document.querySelectorAll('#er-tgl-lleg button').forEach(x => x.classList.toggle('on', x === b));
+            pintarLlegadas();
+        }));
+
+        Object.values(charts).forEach(c => c.destroy());
+        charts = {};
+        pintarPronostico();
+        if (!sinDatos) pintarPeriodo();
+    }
+
+    function pintarPronostico() {
+        const p = datos.pronostico, c = C();
+        const labels = p.dias.map((d, i) => i === 0 ? T('Hoy') : `${T(d.nombre).slice(0, 3)} ${fechaCorta(d.fecha)}`);
+        chart('er-ch-pron', {
+            type: 'bar',
+            data: { labels, datasets: [
+                { type: 'line', label: T('Esperados'), data: p.dias.map(d => d.esperados),
+                  borderColor: c.naranja, backgroundColor: c.naranja, borderWidth: 2, borderDash: [6, 4],
+                  pointRadius: 4, pointHoverRadius: 6, spanGaps: false, order: 0 },
+                { label: T('Ya reservados'), data: p.dias.map(d => d.comensales_reservados),
+                  backgroundColor: c.azul, borderRadius: 4, maxBarThickness: 34, order: 1 },
+            ] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } },
+                           tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y == null ? '—' : fmtI(ctx.parsed.y)}` } } },
+                scales: ejes(false),
+            },
+        });
+    }
+
+    function pintarLlegadas() {
+        const c = C(), L = datos.llegadas, m = llegadasModo;
+        barras('er-ch-lleg', L.map(x => x.franja), [
+            { label: T('Con reserva'), data: L.map(x => x[`${m}_reserva`]), color: c.azul },
+            { label: T('Sin reserva'), data: L.map(x => x[`${m}_salon`]), color: c.verde },
+        ], { grosor: 22 });
+    }
+
+    function pintarPeriodo() {
+        const j = datos, c = C();
+        const pd = j.por_dia;
+        const muchos = pd.length > 60;
+        chart('er-ch-dia', {
+            type: 'line',
+            data: { labels: pd.map(x => fechaCorta(x.fecha)),
+                    datasets: [{ label: T('Comensales'), data: pd.map(x => x.comensales),
+                                 borderColor: c.azul, backgroundColor: c.azul, borderWidth: 2,
+                                 pointRadius: muchos ? 0 : 3, pointHoverRadius: 5, tension: 0.2 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { display: false },
+                           tooltip: { callbacks: {
+                               title: items => fechaLarga(pd[items[0].dataIndex].fecha),
+                               label: ctx => ` ${T('{0} comensales en {1} mesas', { 0: fmtI(ctx.parsed.y), 1: fmtI(pd[ctx.dataIndex].mesas) })}` } } },
+                scales: { x: { grid: { display: false }, ticks: { font: { size: 11 }, maxTicksLimit: 14, autoSkip: true } },
+                          y: { beginAtZero: true, grid: { color: tcol('--bd', '#f0f0f0') }, ticks: { font: { size: 11 }, precision: 0 } } },
+            },
+        });
+
+        pintarLlegadas();
+
+        const sem = j.por_dia_semana;
+        barras('er-ch-sem', sem.map(x => T(x.nombre)), [
+            { label: T('Comensales'), data: sem.map(x => x.promedio), color: c.azul }], { fmt: fmt1 });
+
+        barras('er-ch-grupos', j.grupos.map(x => T('{0} pers.', { 0: x.personas })), [
+            { label: T('Mesas'), data: j.grupos.map(x => x.mesas), color: c.azul }],
+            { horizontal: true, grosor: 18 });
+
+        const tr = j.tiempo_en_mesa.tramos;
+        let ult = tr.length - 1;
+        while (ult > 0 && !tr[ult].mesas) ult--;
+        const tramos = tr.slice(0, ult + 1);
+        barras('er-ch-tiempo', tramos.map(x => x.hasta_min == null ? T('más de {0} min', { 0: x.desde_min })
+                                                                     : `${x.desde_min}–${x.hasta_min} min`), [
+            { label: T('Mesas'), data: tramos.map(x => x.mesas), color: c.azul }]);
+
+        const horas = Array.from({ length: 24 }, (_, h) => j.creacion.find(x => x.hora === h)
+            || { hora: h, manual: 0, online: 0, otros: 0 });
+        const series = [
+            { label: T('Cargada por el personal'), data: horas.map(x => x.manual), color: c.azul },
+            { label: T('Online'), data: horas.map(x => x.online), color: c.naranja },
+        ];
+        if (horas.some(x => x.otros)) series.push({ label: T('Otros'), data: horas.map(x => x.otros), color: c.gris });
+        barras('er-ch-crea', horas.map(x => String(x.hora).padStart(2, '0')), series, { grosor: 18 });
+
+        const ANTI = { '0': 'El mismo día', '1': '1 día', '2-3': '2 a 3 días', '4-7': '4 a 7 días',
+                       '8-14': '8 a 14 días', '15-30': '15 a 30 días', '31+': 'Más de 30 días' };
+        barras('er-ch-anti', j.anticipacion.map(x => T(ANTI[x.clave] || x.clave)), [
+            { label: T('Reservas'), data: j.anticipacion.map(x => x.reservas), color: c.azul }]);
+
+        const e = j.estado;
+        dona('er-ch-estado', [
+            { label: T('Vinieron'), valor: e.vinieron, color: c.azul },
+            { label: T('No vinieron'), valor: e.no_vino, color: c.rojo },
+            { label: T('Canceladas'), valor: e.canceladas, color: c.gris },
+            { label: T('Pendientes'), valor: e.pendientes, color: c.verde },
+        ]);
+
+        const ORIG = { salon: [T('Sin reserva'), c.verde], manual: [T('Cargada por el personal'), c.azul],
+                       online: [T('Online'), c.naranja] };
+        dona('er-ch-origen', Object.entries(j.origen).map(([k, v]) => ({
+            label: (ORIG[k] || [k])[0], valor: v, color: (ORIG[k] || [null, c.gris])[1] })));
+    }
+
+    /* ── Rango ─────────────────────────────────────────────── */
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    function aplicarPreset(hoyIso) {
+        const v = document.getElementById('er-preset').value;
+        if (v === 'otro') return;
+        const [y, m, d] = hoyIso.split('-').map(Number);
+        const hoy = new Date(y, m - 1, d);
+        let desde = new Date(hoy), hasta = new Date(hoy);
+        if (v === 'anio') desde = new Date(y, 0, 1);
+        else if (v === 'anio_pasado') { desde = new Date(y - 1, 0, 1); hasta = new Date(y - 1, 11, 31); }
+        else desde.setDate(desde.getDate() - (parseInt(v, 10) - 1));
+        document.getElementById('er-desde').value = iso(desde);
+        document.getElementById('er-hasta').value = iso(hasta);
+    }
+
+    let hoyServidor = null;
+    async function cargar(conRango) {
+        document.getElementById('er-cuerpo').innerHTML = `<div class="empty">${esc(T('Cargando…'))}</div>`;
+        let url = '/reportes/reservas?dias=14';
+        if (conRango) {
+            const de = document.getElementById('er-desde').value, ha = document.getElementById('er-hasta').value;
+            if (de) url += `&desde=${de}`;
+            if (ha) url += `&hasta=${ha}`;
+        }
+        try {
+            datos = await api.get(url);
+            hoyServidor = datos.hoy;
+            if (!conRango) {
+                document.getElementById('er-desde').value = datos.rango.desde;
+                document.getElementById('er-hasta').value = datos.rango.hasta;
+            }
+            render();
+        } catch (e) {
+            document.getElementById('er-cuerpo').innerHTML =
+                `<div class="panel"><div class="empty">${esc(T('No se pudo cargar: {0}', { 0: e.message || e }))}
+                 <br><button class="btn-primary" style="margin-top:10px;" id="er-reint">${esc(T('Reintentar'))}</button></div></div>`;
+            document.getElementById('er-reint').addEventListener('click', () => cargar(conRango));
+        }
+    }
+
+    document.getElementById('er-preset').addEventListener('change', () => {
+        if (hoyServidor) aplicarPreset(hoyServidor);
+        if (document.getElementById('er-preset').value !== 'otro') cargar(true);
+    });
+    ['er-desde', 'er-hasta'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+        document.getElementById('er-preset').value = 'otro';
+    }));
+    document.getElementById('er-cargar').addEventListener('click', () => cargar(true));
+    cargar(false);
+})();
+</script>
+</body>
+</html>

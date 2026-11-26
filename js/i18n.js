@@ -48,6 +48,7 @@
         "Históricos": ["History", "Historik"],
         "Est. de Ventas": ["Sales stats", "Salgsstatistik"],
         "Est. de Personal": ["Staff stats", "Personalestatistik"],
+        "Est. de Reservas": ["Booking stats", "Bookingstatistik"],
         "Importar": ["Import", "Importér"],
         "Social": ["Social", "Social"],
         "Mensajes": ["Messages", "Beskeder"],
