@@ -141,7 +141,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
     <div id="view-seg" style="display:none;">
         <div class="card">
             <h3>🔑 Contraseña del super-admin</h3>
-            <div class="hint" style="margin-bottom:8px;">Al menos 12 caracteres. Después de cambiarla, la próxima vez que publiques el programa te va a pedir las credenciales nuevas.</div>
+            <div class="hint" style="margin-bottom:8px;">Al menos 12 caracteres, con una mayúscula, una minúscula y un número o un símbolo. Después de cambiarla, la próxima vez que publiques el programa te va a pedir las credenciales nuevas.</div>
             <div class="grid">
                 <div class="field"><label>Contraseña actual</label><input type="password" id="seg-actual" autocomplete="current-password"></div>
                 <div class="field"><label>Contraseña nueva</label><input type="password" id="seg-nueva" autocomplete="new-password"></div>
@@ -377,6 +377,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
 <script src="js/i18n/comun.js"></script>
 <script src="js/i18n/restaurantes.js"></script>
 <script src="js/api.js"></script>
+<script src="js/claves.js"></script>
 <script>
 requireAuth();
 (function(){ const u = getUser(); if (!u || u.rol !== 'superadmin') { alert('Acceso solo para super-administrador.'); window.location.href='index.html'; } })();
@@ -465,6 +466,7 @@ async function cambiarClaveSA(){
     if(!actual || !nueva){ _segMsg('seg-msg-clave', _t('Completá la contraseña actual y la nueva.'), false); return; }
     if(nueva !== nueva2){ _segMsg('seg-msg-clave', _t('Las contraseñas nuevas no coinciden.'), false); return; }
     if(nueva.length < 12){ _segMsg('seg-msg-clave', _t('La contraseña nueva tiene que tener al menos 12 caracteres.'), false); return; }
+    if(problemaClave(nueva)){ _segMsg('seg-msg-clave', problemaClave(nueva), false); return; }
     try{
         await api.post('/superadmin/clave', { actual, nueva });
         ['seg-actual','seg-nueva','seg-nueva2'].forEach(id => document.getElementById(id).value = '');
@@ -524,6 +526,7 @@ async function crearGerente(){
     };
     const msg = document.getElementById('msg-ger');
     if(!body.username || !body.password || !body.email){ msg.className='msg err'; msg.textContent=_t('Usuario, contraseña y email son obligatorios.'); return; }
+    if(problemaClave(body.password)){ msg.className='msg err'; msg.textContent=problemaClave(body.password); return; }
     const btn = document.getElementById('btn-crear-ger'); btn.disabled=true;
     try{
         await api.post('/gerentes/', body);
@@ -557,6 +560,7 @@ async function guardarGerente(){
     const pw = document.getElementById('mg-password').value;
     if(pw) body.password = pw;
     const msg = document.getElementById('mg-msg');
+    if(pw && problemaClave(pw)){ msg.className='msg err'; msg.textContent=problemaClave(pw); return; }
     try{
         await api.patch('/gerentes/'+_mgId, body);
         cerrarModal('modal-ger'); await cargarGerentes(); await recargarRest();

@@ -371,4 +371,8 @@ I18N.agregar({
     "Ese nombre de usuario ya está en uso en esta cadena": ["That username is already in use in this chain", "Det brugernavn bruges allerede i denne kæde"],
     "El email es obligatorio": ["Email is required", "E-mail er påkrævet"],
     "El email del gerente es obligatorio": ["The manager's email is required", "Lederens e-mail er påkrævet"],
+    "La contraseña tiene que tener al menos 8 caracteres, con una mayúscula, una minúscula y un número o un símbolo.": ["The password must have at least 8 characters, with an uppercase letter, a lowercase letter and a number or a symbol.", "Adgangskoden skal have mindst 8 tegn med et stort bogstav, et lille bogstav og et tal eller et symbol."],
+    "Al menos 8 caracteres, con una mayúscula, una minúscula y un número o un símbolo.": ["At least 8 characters, with an uppercase letter, a lowercase letter and a number or a symbol.", "Mindst 8 tegn med et stort bogstav, et lille bogstav og et tal eller et symbol."],
+    "El PIN son 4 números.": ["The PIN is 4 digits.", "PIN-koden er 4 cifre."],
+    "Ese PIN es muy fácil de adivinar (números repetidos o seguidos). Elegí otro.": ["That PIN is too easy to guess (repeated or consecutive digits). Choose another one.", "Den PIN-kode er for nem at gætte (gentagne eller fortløbende cifre). Vælg en anden."],
 });

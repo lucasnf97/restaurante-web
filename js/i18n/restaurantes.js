@@ -1,7 +1,7 @@
 I18N.agregar({
     "🔐 Seguridad": ["🔐 Security", "🔐 Sikkerhed"],
     "🔑 Contraseña del super-admin": ["🔑 Super-admin password", "🔑 Superadmin-adgangskode"],
-    "Al menos 12 caracteres. Después de cambiarla, la próxima vez que publiques el programa te va a pedir las credenciales nuevas.": ["At least 12 characters. After you change it, the next time you publish the program it will ask for the new credentials.", "Mindst 12 tegn. Når du har ændret den, beder den om de nye oplysninger næste gang du udgiver programmet."],
+    "Al menos 12 caracteres, con una mayúscula, una minúscula y un número o un símbolo. Después de cambiarla, la próxima vez que publiques el programa te va a pedir las credenciales nuevas.": ["At least 12 characters, with an uppercase letter, a lowercase letter and a number or a symbol. After you change it, the next time you publish the program it will ask for the new credentials.", "Mindst 12 tegn med et stort bogstav, et lille bogstav og et tal eller et symbol. Når du har ændret den, beder den om de nye oplysninger næste gang du udgiver programmet."],
     "Contraseña actual": ["Current password", "Nuværende adgangskode"],
     "Contraseña nueva": ["New password", "Ny adgangskode"],
     "Repetí la contraseña nueva": ["Repeat the new password", "Gentag den nye adgangskode"],

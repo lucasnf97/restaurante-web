@@ -161,6 +161,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
         <div class="field">
             <label>Nueva contraseña</label>
             <input type="password" id="p-pass-nueva" placeholder="Nueva contraseña" autocomplete="new-password">
+            <div class="hint">Al menos 8 caracteres, con una mayúscula, una minúscula y un número o un símbolo.</div>
         </div>
         <div class="field">
             <label>Repetir nueva contraseña</label>
@@ -172,6 +173,40 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             <span class="msg" id="msg-pass"></span>
         </div>
     </div>
+
+    <!-- PIN de acceso rápido (hardening caso 4) -->
+    <div class="card" id="card-pin">
+        <h3>🔢 PIN de acceso rápido</h3>
+        <div class="card-sub">4 números para entrar al programa de salón y a la comandera sin escribir tu contraseña. Sirve sólo en los terminales del local: no abre la web ni el Portal.</div>
+        <div class="hint" id="pin-estado" style="margin-bottom:12px;"></div>
+
+        <div class="field">
+            <label>Contraseña</label>
+            <!-- Igual que "Contraseña actual": texto enmascarado, para que el navegador no
+                 ofrezca la contraseña guardada (ver arriba). -->
+            <input type="text" id="p-pin-pass" class="masked" placeholder="Tu contraseña"
+                   autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+                   data-lpignore="true" data-1p-ignore data-form-type="other">
+        </div>
+        <div class="field">
+            <label>PIN nuevo</label>
+            <input type="text" id="p-pin" class="masked" inputmode="numeric" maxlength="4"
+                   placeholder="4 números" autocomplete="off" data-lpignore="true" data-1p-ignore>
+            <div class="hint">Nada de números repetidos ni seguidos (1111, 1234). No lo compartas: lo que se haga con tu PIN queda a tu nombre.</div>
+        </div>
+        <div class="field">
+            <label>Repetir PIN</label>
+            <input type="text" id="p-pin-rep" class="masked" inputmode="numeric" maxlength="4"
+                   placeholder="4 números" autocomplete="off" data-lpignore="true" data-1p-ignore
+                   onkeydown="if(event.key==='Enter') guardarPin()">
+        </div>
+
+        <div class="card-actions">
+            <button class="btn btn-primary" id="btn-pin" onclick="guardarPin()">Guardar PIN</button>
+            <button class="btn" id="btn-pin-quitar" onclick="quitarPin()" style="display:none;">Quitar PIN</button>
+            <span class="msg" id="msg-pin"></span>
+        </div>
+    </div>
 </div>
 
 <script src="js/i18n.js"></script>
@@ -179,6 +214,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 <script src="js/i18n/configuracion-usuario.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/api.js"></script>
+<script src="js/claves.js"></script>
 <script>
 requireAuth();
 
@@ -211,6 +247,7 @@ async function cargarPerfil() {
         perfilOriginal = p;
         document.getElementById('p-username').value = p.username || '';
         document.getElementById('p-email').value    = p.email || '';
+        pintarPin(!!p.tiene_pin);
         if (!_emp) {
             document.getElementById('p-iniciales').value     = p.iniciales || '';
             document.getElementById('p-email-notif').checked = !!p.email_notif;
@@ -279,7 +316,8 @@ async function cambiarPassword() {
     const rep    = document.getElementById('p-pass-rep').value;
 
     if (!actual || !nueva)      { _msg('msg-pass', 'Completá la contraseña actual y la nueva.', false); return; }
-    if (nueva.length < 4)       { _msg('msg-pass', 'La nueva contraseña es demasiado corta.', false); return; }
+    const regla = problemaClave(nueva);
+    if (regla)                  { _msg('msg-pass', regla, false); return; }
     if (nueva !== rep)          { _msg('msg-pass', 'Las contraseñas nuevas no coinciden.', false); return; }
 
     btn.disabled = true;
@@ -293,6 +331,47 @@ async function cambiarPassword() {
         _msg('msg-pass', 'Error: ' + err.message, false);
     } finally {
         btn.disabled = false;
+    }
+}
+
+// ── PIN de acceso rápido ──
+function pintarPin(tiene) {
+    document.getElementById('pin-estado').textContent = tiene
+        ? 'Ya tenés un PIN. Podés cambiarlo o quitarlo.'
+        : 'Todavía no tenés un PIN.';
+    document.getElementById('btn-pin-quitar').style.display = tiene ? '' : 'none';
+    document.getElementById('btn-pin').textContent = tiene ? 'Cambiar PIN' : 'Guardar PIN';
+}
+
+async function guardarPin() {
+    const btn  = document.getElementById('btn-pin');
+    const pass = document.getElementById('p-pin-pass').value;
+    const pin  = document.getElementById('p-pin').value.trim();
+    const rep  = document.getElementById('p-pin-rep').value.trim();
+    if (!pass)        { _msg('msg-pin', 'Escribí tu contraseña para confirmar que sos vos.', false); return; }
+    const p = problemaPin(pin);
+    if (p)            { _msg('msg-pin', p, false); return; }
+    if (pin !== rep)  { _msg('msg-pin', 'Los dos PIN no coinciden.', false); return; }
+    btn.disabled = true;
+    try {
+        await api.post(_emp ? '/empleado/pin' : '/auth/pin', { password_actual: pass, pin });
+        ['p-pin-pass', 'p-pin', 'p-pin-rep'].forEach(id => document.getElementById(id).value = '');
+        pintarPin(true);
+        _msg('msg-pin', 'PIN guardado ✓', true);
+    } catch (err) {
+        _msg('msg-pin', 'Error: ' + err.message, false);
+    } finally { btn.disabled = false; }
+}
+
+async function quitarPin() {
+    const preg = '¿Quitar tu PIN? Vas a entrar a los terminales con tu contraseña.';
+    if (!confirm(window.I18N ? I18N.t(preg) : preg)) return;
+    try {
+        await api.delete(_emp ? '/empleado/pin' : '/auth/pin');
+        pintarPin(false);
+        _msg('msg-pin', 'PIN quitado ✓', true);
+    } catch (err) {
+        _msg('msg-pin', 'Error: ' + err.message, false);
     }
 }
 

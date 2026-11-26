@@ -53,6 +53,21 @@ export async function mount(el) {
                 <button class="btn-secundario" id="pf-pass-btn" style="margin-top:10px;width:100%;">📧 Enviarme el correo de cambio</button>
                 <div class="perfil-msg" id="pf-pass-msg"></div>
             </div>`}
+            <div class="card res-card">
+                <div class="res-card-titulo">🔢 PIN de acceso rápido</div>
+                <div class="muted" style="font-size:13.5px;line-height:1.45;">4 números para entrar al programa de salón y a la comandera sin escribir tu contraseña. Sirve sólo en los terminales del local: no abre esta app ni la web.</div>
+                <div class="muted" id="pf-pin-estado" style="font-size:13px;margin-top:8px;"></div>
+                <label class="campo">Tu contraseña</label>
+                <input id="pf-pin-pass" type="password" autocomplete="current-password" autocapitalize="none">
+                <label class="campo">PIN nuevo</label>
+                <input id="pf-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+                <label class="campo">Repetir PIN</label>
+                <input id="pf-pin-rep" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
+                <div class="muted" style="font-size:12.5px;margin-top:6px;">Nada de números repetidos ni seguidos (1111, 1234). No lo compartas: lo que se haga con tu PIN queda a tu nombre.</div>
+                <button class="btn-secundario" id="pf-pin-btn" style="margin-top:10px;width:100%;">Guardar PIN</button>
+                <button id="pf-pin-quitar" type="button" style="display:none;margin-top:8px;width:100%;background:none;border:none;color:#9ca3af;font-weight:600;font-size:13px;padding:6px 0;cursor:pointer;">Quitar PIN</button>
+                <div class="perfil-msg" id="pf-pin-msg"></div>
+            </div>
             <button class="btn-peligro" id="pf-salir" style="width:100%;">Cerrar sesión</button>
             <div class="muted centrado" style="margin-top:14px;font-size:12px;">Portal del Empleado v1.0</div>
         </div>
@@ -138,6 +153,55 @@ export async function mount(el) {
             msg.textContent = "Listo: te enviamos el correo (revisá también el spam). El enlace vence en 1 hora.";
         } catch (e) { msg.className = "perfil-msg err"; msg.textContent = e.message; }
         passBtn.disabled = false;
+    });
+
+    // ── PIN de acceso rápido (hardening caso 4, 2026-11-26). Lo valida la API
+    // (restaurante-api/app/claves.py); esto sólo avisa antes de mandar. ──
+    const _pinProblema = pin => {
+        if (!/^[0-9]{4}$/.test(pin)) return "El PIN son 4 números.";
+        const d = "0123456789";
+        if (new Set(pin).size === 1 || d.includes(pin) || [...d].reverse().join("").includes(pin))
+            return "Ese PIN es muy fácil de adivinar (números repetidos o seguidos). Elegí otro.";
+        return null;
+    };
+    const _pintarPin = tiene => {
+        const est = document.getElementById("pf-pin-estado");
+        const q = document.getElementById("pf-pin-quitar");
+        const b = document.getElementById("pf-pin-btn");
+        if (est) est.textContent = tiene ? "Ya tenés un PIN. Podés cambiarlo o quitarlo." : "Todavía no tenés un PIN.";
+        if (q) q.style.display = tiene ? "" : "none";
+        if (b) b.textContent = tiene ? "Cambiar PIN" : "Guardar PIN";
+    };
+    apiCuenta.getSilent("/empleado/pin").then(r => _pintarPin(!!(r && r.tiene_pin))).catch(() => {});
+    const pinBtn = el.querySelector("#pf-pin-btn");
+    if (pinBtn) pinBtn.addEventListener("click", async () => {
+        const msg = document.getElementById("pf-pin-msg");
+        const pass = document.getElementById("pf-pin-pass").value;
+        const pin = document.getElementById("pf-pin").value.trim();
+        const rep = document.getElementById("pf-pin-rep").value.trim();
+        const mal = t => { msg.className = "perfil-msg err"; msg.textContent = t; };
+        if (!pass) return mal("Escribí tu contraseña para confirmar que sos vos.");
+        const p = _pinProblema(pin);
+        if (p) return mal(p);
+        if (pin !== rep) return mal("Los dos PIN no coinciden.");
+        pinBtn.disabled = true;
+        try {
+            await apiCuenta.post("/empleado/pin", { password_actual: pass, pin });
+            ["pf-pin-pass", "pf-pin", "pf-pin-rep"].forEach(id => { document.getElementById(id).value = ""; });
+            _pintarPin(true);
+            msg.className = "perfil-msg ok"; msg.textContent = "PIN guardado.";
+        } catch (e) { mal(e.message); }
+        pinBtn.disabled = false;
+    });
+    const pinQuitar = el.querySelector("#pf-pin-quitar");
+    if (pinQuitar) pinQuitar.addEventListener("click", async () => {
+        const msg = document.getElementById("pf-pin-msg");
+        if (!confirm("¿Quitar tu PIN? Vas a entrar a los terminales con tu contraseña.")) return;
+        try {
+            await apiCuenta.del("/empleado/pin");
+            _pintarPin(false);
+            msg.className = "perfil-msg ok"; msg.textContent = "PIN quitado.";
+        } catch (e) { msg.className = "perfil-msg err"; msg.textContent = e.message; }
     });
 
     el.querySelector("#pf-salir").addEventListener("click", async () => {

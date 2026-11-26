@@ -62,4 +62,7 @@ I18N.agregar({
     ". Puede tener varios.": [". They can have several.", ". Der kan være flere."],
     "Cambiar contraseña —": ["Change password —", "Skift adgangskode —"],
     "Cambiar contraseña": ["Change password", "Skift adgangskode"],
+    "Tiene un PIN de acceso rápido para el programa de salón y la comandera.": ["Has a quick-access PIN for the floor program and the order terminal.", "Har en PIN-kode til hurtigt login i salonprogrammet og bestillingsterminalen."],
+    "Quitar PIN": ["Remove PIN", "Fjern PIN-kode"],
+    "¿Quitar el PIN de acceso rápido? Va a tener que entrar a los terminales con su contraseña hasta que ponga uno nuevo.": ["Remove the quick-access PIN? They'll have to sign in to the terminals with their password until they set a new one.", "Fjern PIN-koden til hurtigt login? Vedkommende skal logge ind på terminalerne med sin adgangskode, indtil der vælges en ny."],
 });
