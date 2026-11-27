@@ -25,7 +25,7 @@
             ".ra-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:12px 0}" +
             ".ra-filtros label{display:flex;flex-direction:column;font-size:11.5px;color:var(--tx-3,#6b7280);gap:3px}" +
             ".ra-filtros input,.ra-filtros select{padding:6px 8px;border:1px solid var(--bd,#e5e7eb);border-radius:6px;" +
-            "font-size:13px;background:var(--sup-1,#fff);color:var(--tx-1,#111)}" +
+            "font-size:13px}" +   // colores: los del tema (color-scheme), así se oscurecen en modo oscuro
             ".ra-tabla-wrap{overflow-x:auto}" +
             ".ra-tabla{width:100%;border-collapse:collapse;font-size:12.5px}" +
             ".ra-tabla th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--tx-4,#9ca3af);" +

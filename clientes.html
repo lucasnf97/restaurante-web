@@ -233,6 +233,9 @@ table.hist th { color: var(--tx-4, #9ca3af); font-weight:600; font-size:11px; te
             <div class="ec-empty" style="margin-top:6px;">Para corregir un vínculo mal hecho, cambiá el ID de la cuenta y tocá Guardar, o Quitar para desvincular.</div>
         </div>
 
+        <!-- Datos personales (RGPD, hardening caso 11): js/privacidad.js. Sólo dueño y gerentes. -->
+        <div id="ec-privacidad"></div>
+
         <div class="msg" id="ec-msg"></div>
         <div class="modal-footer">
             <button class="btn btn-primary" onclick="ecCerrar()">Listo</button>
@@ -270,6 +273,7 @@ table.hist th { color: var(--tx-4, #9ca3af); font-weight:600; font-size:11px; te
 <script src="js/sidebar.js"></script>
 <script src="js/api.js"></script>
 <script src="js/moneda.js"></script>
+<script src="js/privacidad.js"></script>
 <script>
 requireAuth();
 requirePermiso('gestion_clientes','ver_clientes');
@@ -516,6 +520,10 @@ async function abrirEditar(id){
     document.getElementById('ec-msg').textContent='';
     document.getElementById('ec-valor').value='';
     await ecRecargar();
+    Privacidad.montar(document.getElementById('ec-privacidad'), {
+        tipo: 'cliente', id: id, nombre: document.getElementById('ec-nombre').value,
+        alAnonimizar: function(){ _ecDirty = true; setTimeout(ecCerrar, 2500); }
+    });
     document.getElementById('modal-editar-cli').classList.add('active');
 }
 async function ecRecargar(){

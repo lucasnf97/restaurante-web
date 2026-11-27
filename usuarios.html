@@ -311,6 +311,8 @@
             </div>
         </div>
         <small style="color: var(--tx-3, #6b7280);font-size:11px;display:block;">Los datos personales editan la ficha única de la persona (aplican en todos sus restaurantes). El rol y el estado valen solo para ESTE restaurante.</small>
+        <!-- Datos personales (RGPD, hardening caso 11): js/privacidad.js. Sólo dueño y gerentes. -->
+        <div id="fe-privacidad"></div>
         <div class="modal-footer">
             <button class="btn btn-secondary" onclick="cerrarModal('modal-editar')">Cancelar</button>
             <button class="btn btn-primary" id="fe-guardar-btn" onclick="guardarEdicion()">Guardar</button>
@@ -367,6 +369,7 @@
 <script src="js/sidebar.js"></script>
 <script src="js/api.js"></script>
 <script src="js/claves.js"></script>
+<script src="js/privacidad.js"></script>
 <script>
     requireAuth();
     requirePermiso('acceso_usuarios', 'ver_usuarios');
@@ -522,6 +525,7 @@
     function abrirModalEditar(id) {
         editandoId = id;
         _fotoQuitar = false;
+        document.getElementById("fe-guardar-btn").disabled = false;   // lo pudo bloquear un anonimizado
         const u = usuarios.find(x => x.id === id);
         document.getElementById("fe-nombre").value = u.nombre || "";
         document.getElementById("fe-apellido").value = u.apellido || "";
@@ -554,6 +558,18 @@
             estado: document.getElementById("fe-username-estado"),
             botones: [document.getElementById("fe-guardar-btn")],
             base: "/auth/usuarios", excluirEmp: u.empleado_id, editadoManual: true,
+        });
+        Privacidad.montar(document.getElementById("fe-privacidad"), {
+            tipo: "usuario", id: u.id, activo: u.activo, rol: u.rol,
+            nombre: [u.nombre, u.apellido].filter(Boolean).join(" ") || u.username,
+            // El formulario todavía tiene el correo y el teléfono viejos: se vacía y "Guardar" se
+            // bloquea, o un clic los volvería a cargar.
+            alAnonimizar: function (r) {
+                ["fe-email", "fe-telefono", "fe-dni"].forEach(function (k) { document.getElementById(k).value = ""; });
+                document.getElementById("fe-username").value = (r && r.usuario) || "";
+                document.getElementById("fe-guardar-btn").disabled = true;
+                cargarUsuarios();
+            }
         });
         document.getElementById("modal-editar").classList.add("active");
     }
