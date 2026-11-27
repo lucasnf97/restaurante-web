@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+<!-- seguridad:inicio (hardening caso 6: lo escribe tools/seguridad.js, NO editar a mano) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; media-src 'self' blob: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; connect-src 'self' https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; frame-src 'self' blob: data: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<script id="seguridad-boot">(function(){var h=location.hostname,api=(h==='localhost'||h==='127.0.0.1')?'http://127.0.0.1:8000':'https://restaurante-backend-production-459b.up.railway.app',v={};document.addEventListener('securitypolicyviolation',function(e){var b=String(e.blockedURI||'').split('?')[0].slice(0,300),k=e.effectiveDirective+'|'+b;if(v[k])return;v[k]=1;try{navigator.sendBeacon(api+'/seguridad/csp',JSON.stringify({pagina:location.pathname,directiva:e.effectiveDirective,bloqueado:b,fuente:String(e.sourceFile||'').split('?')[0].slice(0,300),linea:e.lineNumber||0}));}catch(_){}});if(window.top!==window.self){var m=false;try{m=window.top.location.origin===location.origin;}catch(_){}if(!m){document.documentElement.style.display='none';try{window.top.location=location.href;}catch(_){}}}})();</script>
+<!-- seguridad:fin -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Restaurante — Usuarios</title>
 <script id="tema-boot">try{var s=localStorage.getItem('token'),k='@anon';if(s){var p=JSON.parse(atob(s.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));k=(p.admin_override||p.rol==='superadmin')?'@super':(p.sub||'@anon');}var t=localStorage.getItem('tema::'+k)||localStorage.getItem('tema_ultimo')||'auto';document.documentElement.dataset.tema=(t==='auto')?(matchMedia('(prefers-color-scheme:dark)').matches?'oscuro':'claro'):t;}catch(e){}</script>
@@ -209,7 +213,7 @@
             </div>
             <div class="form-group">
                 <label>Contraseña *</label>
-                <input type="password" id="fn-password" placeholder="Contraseña inicial">
+                <input type="password" id="fn-password" placeholder="Contraseña inicial" autocomplete="new-password">
                 <div style="font-size:11.5px;color: var(--tx-3, #6b7280);margin-top:4px;">Al menos 8 caracteres, con una mayúscula, una minúscula y un número o un símbolo.</div>
             </div>
             <div class="form-group">
@@ -336,7 +340,7 @@
         cuenta de alguien que la olvidó y no tiene correo configurado.</p>
         <div class="form-group">
             <label>Nueva contraseña</label>
-            <input type="password" id="mc-nueva" placeholder="Nueva contraseña">
+            <input type="password" id="mc-nueva" placeholder="Nueva contraseña" autocomplete="new-password">
             <div style="font-size:11.5px;color: var(--tx-3, #6b7280);margin-top:4px;">Al menos 8 caracteres, con una mayúscula, una minúscula y un número o un símbolo.</div>
         </div>
         <div class="form-group">

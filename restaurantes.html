@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<!-- seguridad:inicio (hardening caso 6: lo escribe tools/seguridad.js, NO editar a mano) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; media-src 'self' blob: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; connect-src 'self' https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; frame-src 'self' blob: data: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<script id="seguridad-boot">(function(){var h=location.hostname,api=(h==='localhost'||h==='127.0.0.1')?'http://127.0.0.1:8000':'https://restaurante-backend-production-459b.up.railway.app',v={};document.addEventListener('securitypolicyviolation',function(e){var b=String(e.blockedURI||'').split('?')[0].slice(0,300),k=e.effectiveDirective+'|'+b;if(v[k])return;v[k]=1;try{navigator.sendBeacon(api+'/seguridad/csp',JSON.stringify({pagina:location.pathname,directiva:e.effectiveDirective,bloqueado:b,fuente:String(e.sourceFile||'').split('?')[0].slice(0,300),linea:e.lineNumber||0}));}catch(_){}});if(window.top!==window.self){var m=false;try{m=window.top.location.origin===location.origin;}catch(_){}if(!m){document.documentElement.style.display='none';try{window.top.location=location.href;}catch(_){}}}})();</script>
+<!-- seguridad:fin -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gestión de Restaurantes — Super-admin</title>
 <script id="tema-boot">try{var s=localStorage.getItem('token'),k='@anon';if(s){var p=JSON.parse(atob(s.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));k=(p.admin_override||p.rol==='superadmin')?'@super':(p.sub||'@anon');}var t=localStorage.getItem('tema::'+k)||localStorage.getItem('tema_ultimo')||'auto';document.documentElement.dataset.tema=(t==='auto')?(matchMedia('(prefers-color-scheme:dark)').matches?'oscuro':'claro'):t;}catch(e){}</script>
@@ -162,6 +166,16 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
                 <button class="btn btn-primary" onclick="cambiarCodigoSA()">Cambiar código</button>
                 <span class="msg" id="seg-msg-cod"></span>
+            </div>
+        </div>
+        <div class="card">
+            <h3>🛡️ Bloqueos de la web</h3>
+            <div class="hint" style="margin-bottom:8px;">Lo que la protección de las páginas frenó en el navegador de alguien. Si es algo que usamos (una imagen, un servicio), hay que sumarlo a la regla; si es un sitio desconocido, puede ser un intento de sacar datos.</div>
+            <div id="seg-csp" class="hint">Cargando…</div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-secondary" onclick="cargarCsp()">Actualizar</button>
+                <button class="btn btn-secondary" onclick="limpiarCsp()">Limpiar la lista</button>
+                <span class="msg" id="seg-msg-csp"></span>
             </div>
         </div>
     </div>
@@ -417,6 +431,7 @@ function verTab(t){
     if(t==='cod'){ cargarCodigos(); cargarPaisesCiudades(); }
     if(t==='ger'){ cargarCodigoGerente(); }
     if(t==='uso'){ cargarUso(); }
+    if(t==='seg'){ cargarCsp(); }
 }
 
 // ── Gerentes ──────────────────────────────────────────────────
@@ -452,6 +467,28 @@ async function guardarCodigoGerente(){
         msg.textContent='✓ Guardado'; msg.style.color='#16a34a';
         setTimeout(()=>{ msg.textContent=''; }, 2500);
     }catch(e){ msg.textContent='Error: '+(e.message||e); msg.style.color='#dc2626'; }
+}
+
+// ── Bloqueos de la web (Content-Security-Policy, hardening caso 6) ───
+// Cada página los manda a POST /seguridad/csp; acá se leen agrupados.
+async function cargarCsp(){
+    const cont = document.getElementById('seg-csp');
+    try{
+        const filas = await api.get('/superadmin/csp');
+        if(!filas.length){ cont.textContent = _t('Sin bloqueos registrados.'); return; }
+        const f = d => d ? new Date(d).toLocaleString() : '';
+        cont.innerHTML = `<table style="font-size:12.5px;"><thead><tr>
+            <th>${esc(_t('Página'))}</th><th>${esc(_t('Regla'))}</th><th>${esc(_t('Recurso frenado'))}</th>
+            <th>${esc(_t('Veces'))}</th><th>${esc(_t('Última vez'))}</th></tr></thead><tbody>` +
+            filas.map(r => `<tr><td>${esc(r.pagina)}</td><td>${esc(r.directiva)}</td>
+                <td style="word-break:break-all;">${esc(r.bloqueado)}</td><td>${r.veces}</td><td>${esc(f(r.ultima))}</td></tr>`).join('') +
+            '</tbody></table>';
+    }catch(e){ cont.textContent = _t('No se pudo cargar: ') + e.message; }
+}
+async function limpiarCsp(){
+    if(!confirm(_t('¿Limpiar la lista de bloqueos? Los que se repitan vuelven a aparecer.'))) return;
+    try{ await api.delete('/superadmin/csp'); _segMsg('seg-msg-csp', _t('✓ Lista limpia.'), true); cargarCsp(); }
+    catch(e){ _segMsg('seg-msg-csp', e.message, false); }
 }
 
 // ── Seguridad del super-admin (hardening caso 2, 2026-11-26) ───

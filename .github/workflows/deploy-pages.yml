@@ -29,6 +29,12 @@ jobs:
       url: ${{ steps.d1.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Hardening caso 6: ninguna página se publica sin su bloque de seguridad (CSP +
+      # anti-recuadro + aviso de bloqueos), ni cargando código de afuera, ni pidiendo una
+      # contraseña nueva sin la regla. Una página NUEVA sin el bloque frena el deploy acá:
+      # correr `node tools/seguridad.js --escribir` y volver a subir.
+      - name: Seguridad de las páginas
+        run: node tools/seguridad.js --verificar
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

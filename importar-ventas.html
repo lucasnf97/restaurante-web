@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<!-- seguridad:inicio (hardening caso 6: lo escribe tools/seguridad.js, NO editar a mano) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; media-src 'self' blob: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; connect-src 'self' https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; frame-src 'self' blob: data: https://restaurante-backend-production-459b.up.railway.app https://res.cloudinary.com http://127.0.0.1:8000 http://localhost:8000; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+<script id="seguridad-boot">(function(){var h=location.hostname,api=(h==='localhost'||h==='127.0.0.1')?'http://127.0.0.1:8000':'https://restaurante-backend-production-459b.up.railway.app',v={};document.addEventListener('securitypolicyviolation',function(e){var b=String(e.blockedURI||'').split('?')[0].slice(0,300),k=e.effectiveDirective+'|'+b;if(v[k])return;v[k]=1;try{navigator.sendBeacon(api+'/seguridad/csp',JSON.stringify({pagina:location.pathname,directiva:e.effectiveDirective,bloqueado:b,fuente:String(e.sourceFile||'').split('?')[0].slice(0,300),linea:e.lineNumber||0}));}catch(_){}});if(window.top!==window.self){var m=false;try{m=window.top.location.origin===location.origin;}catch(_){}if(!m){document.documentElement.style.display='none';try{window.top.location=location.href;}catch(_){}}}})();</script>
+<!-- seguridad:fin -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Restaurante — Importar</title>
 <script id="tema-boot">try{var s=localStorage.getItem('token'),k='@anon';if(s){var p=JSON.parse(atob(s.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));k=(p.admin_override||p.rol==='superadmin')?'@super':(p.sub||'@anon');}var t=localStorage.getItem('tema::'+k)||localStorage.getItem('tema_ultimo')||'auto';document.documentElement.dataset.tema=(t==='auto')?(matchMedia('(prefers-color-scheme:dark)').matches?'oscuro':'claro'):t;}catch(e){}</script>
@@ -201,7 +205,7 @@ tr.nuevo { background: var(--ok-sf-2, #f0fdf4); }
             <div class="fgroup"><label>Correo *</label><input type="email" id="nu-email" autocomplete="off" placeholder="Único en el sistema — permite loguear por correo"></div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px;">
                 <div class="fgroup"><label>Usuario <span style="color: var(--tx-8, #94a3b8);font-weight:400;">(login corto)</span></label><input type="text" id="nu-username" autocomplete="off" placeholder="Único en la cadena"></div>
-                <div class="fgroup"><label>Contraseña *</label><input type="password" id="nu-password" autocomplete="new-password"></div>
+                <div class="fgroup"><label>Contraseña *</label><input type="password" id="nu-password" autocomplete="new-password"><small class="hint">Al menos 8 caracteres, con una mayúscula, una minúscula y un número o un símbolo.</small></div>
                 <div class="fgroup"><label>Rol *</label>
                     <select id="nu-rol" onchange="_nuRolChange()"></select>
                     <input type="text" id="nu-rol-nuevo" autocomplete="off" maxlength="50"
@@ -242,6 +246,7 @@ tr.nuevo { background: var(--ok-sf-2, #f0fdf4); }
 <script src="js/i18n/importar-ventas.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/api.js"></script>
+<script src="js/claves.js"></script>
 <script>
 requireAuth();
 requirePermiso('acceso_importar');
@@ -575,6 +580,7 @@ async function guardarUsuarioNuevo(){
         activo:document.getElementById('nu-activo').value==='true' };
     if(!body.email || !body.email.includes('@')){ msg.className='msg err'; msg.textContent='El correo es obligatorio (y debe ser válido).'; return; }
     if(!body.password){ msg.className='msg err'; msg.textContent='La contraseña es obligatoria.'; return; }
+    if(problemaClave(body.password)){ msg.className='msg err'; msg.textContent=problemaClave(body.password); return; }   // caso 4
     if(rol==='__nuevo__'){
         const nuevo=v('nu-rol-nuevo');
         if(!nuevo){ msg.className='msg err'; msg.textContent='Poné el nombre del rol nuevo.'; return; }
