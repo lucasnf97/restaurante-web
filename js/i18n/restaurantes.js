@@ -194,4 +194,7 @@ I18N.agregar({
     "✓ Lista limpia.": ["✓ List cleared.", "✓ Listen er ryddet."],
     "Quitar los dos pasos": ["Remove two-step", "Fjern totrin"],
     "¿Quitar la verificación en dos pasos de {0}? Va a entrar sólo con su contraseña hasta que la vuelva a activar.": ["Remove two-step verification for {0}? They'll sign in with just their password until they turn it on again.", "Fjern totrinsbekræftelse for {0}? Vedkommende logger ind kun med adgangskoden, indtil den slås til igen."],
+    "Actividad": ["Activity", "Aktivitet"],
+    "Registro de actividad": ["Activity log", "Aktivitetslog"],
+    "Todo lo que pasó en el sistema: ingresos, cambios de usuarios y permisos, bases de datos, y tus entradas a los locales (que cada local también ve). No se puede modificar ni borrar.": ["Everything that happened in the system: sign-ins, user and permission changes, databases, and your entries into restaurants (which each restaurant also sees). It can't be changed or deleted.", "Alt, der skete i systemet: logins, ændringer af brugere og rettigheder, databaser og dine besøg i restauranterne (som hver restaurant også ser). Kan ikke ændres eller slettes."],
 });

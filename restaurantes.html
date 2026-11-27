@@ -72,6 +72,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
         <button class="tab" id="tab-cod" onclick="verTab('cod')">🌍 Códigos</button>
         <button class="tab" id="tab-uso" onclick="verTab('uso')">📊 Uso de datos</button>
         <button class="tab" id="tab-seg" onclick="verTab('seg')">🔐 Seguridad</button>
+        <button class="tab" id="tab-act" onclick="verTab('act')">📜 Actividad</button>
     </div>
 
 
@@ -142,6 +143,15 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
     <!-- ════════ SEGURIDAD (hardening caso 2, 2026-11-26) ════════ -->
     <!-- La clave y el código del super-admin los elige el dueño acá: nunca pasan por nadie más.
          Esta cuenta sube el instalador que ejecutan todas las cajas. -->
+    <!-- Registro de actividad de todo el sistema (hardening caso 8): js/registro-actividad.js -->
+    <div id="view-act" style="display:none;">
+        <div class="card">
+            <h3>📜 Registro de actividad</h3>
+            <div class="hint" style="margin-bottom:4px;">Todo lo que pasó en el sistema: ingresos, cambios de usuarios y permisos, bases de datos, y tus entradas a los locales (que cada local también ve). No se puede modificar ni borrar.</div>
+            <div id="act-cont"></div>
+        </div>
+    </div>
+
     <div id="view-seg" style="display:none;">
         <!-- Verificación en dos pasos del super-admin (hardening caso 7): js/segundo-factor.js -->
         <div class="card" id="card-2fa-sa" style="display:none;"></div>
@@ -395,6 +405,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
 <script src="js/api.js"></script>
 <script src="js/claves.js"></script>
 <script src="js/segundo-factor.js"></script>
+<script src="js/registro-actividad.js"></script>
 <script>
 requireAuth();
 (function(){ const u = getUser(); if (!u || u.rol !== 'superadmin') { alert('Acceso solo para super-administrador.'); window.location.href='index.html'; } })();
@@ -426,15 +437,18 @@ function verTab(t){
     document.getElementById('view-cod').style.display  = t==='cod'  ? '' : 'none';
     document.getElementById('view-uso').style.display  = t==='uso'  ? '' : 'none';
     document.getElementById('view-seg').style.display  = t==='seg'  ? '' : 'none';
+    document.getElementById('view-act').style.display  = t==='act'  ? '' : 'none';
     document.getElementById('tab-rest').classList.toggle('active', t==='rest');
     document.getElementById('tab-ger').classList.toggle('active', t==='ger');
     document.getElementById('tab-cod').classList.toggle('active', t==='cod');
     document.getElementById('tab-uso').classList.toggle('active', t==='uso');
     document.getElementById('tab-seg').classList.toggle('active', t==='seg');
+    document.getElementById('tab-act').classList.toggle('active', t==='act');
     if(t==='cod'){ cargarCodigos(); cargarPaisesCiudades(); }
     if(t==='ger'){ cargarCodigoGerente(); }
     if(t==='uso'){ cargarUso(); }
     if(t==='seg'){ cargarCsp(); SegundoFactor.montar(document.getElementById('card-2fa-sa')); }
+    if(t==='act'){ RegistroActividad.montar(document.getElementById('act-cont'), { ruta: '/superadmin/auditoria', conRestaurante: true }); }
 }
 
 // ── Gerentes ──────────────────────────────────────────────────

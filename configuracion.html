@@ -1804,6 +1804,22 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
         </div>
     </div>
 
+    <!-- ═══ REGISTRO DE ACTIVIDAD (hardening caso 8) ═════════════ -->
+    <!-- Quién hizo qué en este local (ingresos, usuarios, permisos, base de datos, y lo que hizo
+         el super-admin adentro). Sólo dueño y gerentes. No se edita ni se borra. Lo arma
+         js/registro-actividad.js (el mismo componente que la consola del super-admin). -->
+    <div class="cfg-section" id="sec-actividad" style="display:none;">
+        <div class="cfg-section-head" onclick="toggleSection('actividad')">
+            <span class="cfg-section-icon">📜</span>
+            <span class="cfg-section-title">Registro de actividad</span>
+            <span class="cfg-section-arrow">›</span>
+        </div>
+        <div class="cfg-section-body">
+            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;">Quién entró, quién cambió usuarios, permisos, contraseñas o la configuración, y quién exportó o tocó la base de datos. También lo que hizo el soporte de Chief Point dentro de tu local. Este registro no se puede modificar ni borrar.</p>
+            <div id="actividad-cont"></div>
+        </div>
+    </div>
+
     <!-- ═══ 9. BASE DE DATOS (oculta sin modo edición) ══════════ -->
     <div class="cfg-section" id="sec-bbdd" style="display:none;">
         <div class="cfg-section-head" onclick="toggleSection('bbdd')">
@@ -1881,6 +1897,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 <script src="js/sidebar.js">
 </script>
 <script src="js/api.js"></script>
+<script src="js/registro-actividad.js"></script>
 <script src="js/moneda.js"></script>
 <script>
 requireAuth();
@@ -1914,7 +1931,13 @@ function _cargarSeccionLazy(id) {
     else if (id === 'puestos')     cargarPuestos();
     else if (id === 'plataformas') cargarPlataformas();
     else if (id === 'skat')        cargarSkat();
+    else if (id === 'actividad')   RegistroActividad.montar(document.getElementById('actividad-cont'), { ruta: '/auditoria' });
 }
+// El registro de actividad es del dueño y los gerentes (la API da 403 a otros roles).
+(function () {
+    const u = (typeof getUser === 'function' && getUser()) || {};
+    if (u.rol === 'admin' || u.rol === 'gerente') document.getElementById('sec-actividad').style.display = '';
+})();
 
 // ── 🧾 Registro de ventas (Skat) ──────────────────────────────
 // Estado del registro digital de ventas: datos fiscales, certificado de firma y diario.
