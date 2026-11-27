@@ -192,4 +192,6 @@ I18N.agregar({
     "No se pudo cargar: ": ["Couldn't load: ", "Kunne ikke indlæse: "],
     "¿Limpiar la lista de bloqueos? Los que se repitan vuelven a aparecer.": ["Clear the list of blocks? Any that happen again will reappear.", "Ryd listen over blokeringer? Dem, der sker igen, vises igen."],
     "✓ Lista limpia.": ["✓ List cleared.", "✓ Listen er ryddet."],
+    "Quitar los dos pasos": ["Remove two-step", "Fjern totrin"],
+    "¿Quitar la verificación en dos pasos de {0}? Va a entrar sólo con su contraseña hasta que la vuelva a activar.": ["Remove two-step verification for {0}? They'll sign in with just their password until they turn it on again.", "Fjern totrinsbekræftelse for {0}? Vedkommende logger ind kun med adgangskoden, indtil den slås til igen."],
 });

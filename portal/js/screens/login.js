@@ -1,5 +1,5 @@
 // ── LOGIN — entrada por email (portal del empleado) ───────────
-import { loginCuenta, esc } from "../core/api.js";
+import { loginCuenta, esc, FALTA_2FA } from "../core/api.js";
 import { getRestaurantes } from "../core/sesion.js";
 import { abrirArchivo } from "../core/adjuntos.js";
 import * as drawer from "../drawer.js";
@@ -17,6 +17,12 @@ export async function mount(el) {
                    placeholder="tu@email.com" autocapitalize="none">
             <label class="campo">Contraseña</label>
             <input id="lg-pass" type="password" autocomplete="current-password">
+            <div id="lg-2fa" style="display:none;">
+                <label class="campo">Código de verificación</label>
+                <input id="lg-cod" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12"
+                       placeholder="123456" autocapitalize="none">
+                <div class="muted" style="font-size:12.5px;margin-top:4px;">El de 6 números de tu app, o uno de tus códigos de respaldo.</div>
+            </div>
             <div id="lg-msg" class="login-msg" style="display:none;"></div>
             <button id="lg-entrar" class="btn-primario login-btn">Entrar</button>
             <button id="lg-olvide" type="button"
@@ -40,10 +46,16 @@ export async function mount(el) {
             msg.style.display = ""; msg.textContent = "Completá email y contraseña.";
             return;
         }
+        const caja2fa = el.querySelector("#lg-2fa");
+        const cod = caja2fa.style.display === "none" ? "" : el.querySelector("#lg-cod").value.trim();
+        if (caja2fa.style.display !== "none" && !cod) {
+            msg.style.display = ""; msg.textContent = "Escribí el código de verificación.";
+            return;
+        }
         btn.disabled = true; btn.textContent = "Entrando…";
         msg.style.display = "none";
         try {
-            await loginCuenta(email, pass);
+            await loginCuenta(email, pass, cod);
             const locales = await getRestaurantes({ refrescar: true });
             const sse = await import("../core/sse.js");
             drawer.setSesion(true);
@@ -55,13 +67,20 @@ export async function mount(el) {
             window._ir("resumen");
         } catch (e) {
             msg.style.display = "";
-            msg.textContent = e.message || "No se pudo iniciar sesión.";
+            if (e.message === FALTA_2FA) {        // verificación en dos pasos activa
+                caja2fa.style.display = "";
+                el.querySelector("#lg-cod").focus();
+                msg.textContent = "Escribí el código de verificación de tu app.";
+            } else {
+                msg.textContent = e.message || "No se pudo iniciar sesión.";
+            }
         } finally {
             btn.disabled = false; btn.textContent = "Entrar";
         }
     };
     btn.addEventListener("click", entrar);
     el.querySelector("#lg-pass").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+    el.querySelector("#lg-cod").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
 
     // ¿Olvidaste tu contraseña? → correo de restablecimiento (respuesta genérica
     // del server: no revela si el email existe).

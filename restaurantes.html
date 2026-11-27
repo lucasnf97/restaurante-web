@@ -143,6 +143,8 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
     <!-- La clave y el código del super-admin los elige el dueño acá: nunca pasan por nadie más.
          Esta cuenta sube el instalador que ejecutan todas las cajas. -->
     <div id="view-seg" style="display:none;">
+        <!-- Verificación en dos pasos del super-admin (hardening caso 7): js/segundo-factor.js -->
+        <div class="card" id="card-2fa-sa" style="display:none;"></div>
         <div class="card">
             <h3>🔑 Contraseña del super-admin</h3>
             <div class="hint" style="margin-bottom:8px;">Al menos 12 caracteres, con una mayúscula, una minúscula y un número o un símbolo. Después de cambiarla, la próxima vez que publiques el programa te va a pedir las credenciales nuevas.</div>
@@ -392,6 +394,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
 <script src="js/i18n/restaurantes.js"></script>
 <script src="js/api.js"></script>
 <script src="js/claves.js"></script>
+<script src="js/segundo-factor.js"></script>
 <script>
 requireAuth();
 (function(){ const u = getUser(); if (!u || u.rol !== 'superadmin') { alert('Acceso solo para super-administrador.'); window.location.href='index.html'; } })();
@@ -431,7 +434,7 @@ function verTab(t){
     if(t==='cod'){ cargarCodigos(); cargarPaisesCiudades(); }
     if(t==='ger'){ cargarCodigoGerente(); }
     if(t==='uso'){ cargarUso(); }
-    if(t==='seg'){ cargarCsp(); }
+    if(t==='seg'){ cargarCsp(); SegundoFactor.montar(document.getElementById('card-2fa-sa')); }
 }
 
 // ── Gerentes ──────────────────────────────────────────────────
@@ -444,11 +447,13 @@ async function cargarGerentes(){
         <td>${esc(g.username)}</td>
         <td>${esc(g.email||'—')}
             ${!g.email_confirmado_en ? `<div><span class="badge off">${esc(_t('Pendiente de confirmación'))}</span></div>` : ''}
-            ${g.email_nuevo ? `<div style="font-size:11.5px;color: var(--tx-3, #6b7280);">${esc(_t('Esperando confirmar {0}', {0: g.email_nuevo}))}</div>` : ''}</td>
+            ${g.email_nuevo ? `<div style="font-size:11.5px;color: var(--tx-3, #6b7280);">${esc(_t('Esperando confirmar {0}', {0: g.email_nuevo}))}</div>` : ''}
+            ${g.tiene_2fa ? `<div><span class="badge on">🛡️ ${esc(_t('Verificación en dos pasos'))}</span></div>` : ''}</td>
         <td>${(g.restaurante_ids||[]).length}</td>
         <td class="row-acc">
             ${(!g.email_confirmado_en || g.email_nuevo) ? `<button class="btn btn-secondary btn-sm" onclick="reenviarConfirmacionGerente(${g.id})">${esc(_t('Reenviar correo'))}</button>` : ''}
             <button class="btn btn-secondary btn-sm" onclick="editarGerente(${g.id})">✏️ Editar</button>
+            ${g.tiene_2fa ? `<button class="btn btn-secondary btn-sm" onclick="quitar2faGerente(${g.id})">${esc(_t('Quitar los dos pasos'))}</button>` : ''}
             <button class="btn-x" onclick="borrarGerente(${g.id}, '${esc(g.username).replace(/'/g,"\\'")}')">🗑 Eliminar</button>
         </td></tr>`).join('') : '<tr><td colspan="5" class="empty">Todavía no hay gerentes.</td></tr>';
     actualizarResumenGerentes();   // el form de nuevo restaurante usa un modal de selección
@@ -467,6 +472,14 @@ async function guardarCodigoGerente(){
         msg.textContent='✓ Guardado'; msg.style.color='#16a34a';
         setTimeout(()=>{ msg.textContent=''; }, 2500);
     }catch(e){ msg.textContent='Error: '+(e.message||e); msg.style.color='#dc2626'; }
+}
+
+// ── Si un gerente perdió el celular y los códigos de respaldo (hardening caso 7) ───
+async function quitar2faGerente(id){
+    const g = (_gerentes||[]).find(x => x.id === id);
+    if(!confirm(_t('¿Quitar la verificación en dos pasos de {0}? Va a entrar sólo con su contraseña hasta que la vuelva a activar.', {0: g ? nombreGer(g) : id}))) return;
+    try{ await api.delete('/2fa/gerente/' + id); await cargarGerentes(); }
+    catch(e){ alert(e.message); }
 }
 
 // ── Bloqueos de la web (Content-Security-Policy, hardening caso 6) ───

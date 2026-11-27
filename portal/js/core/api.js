@@ -212,10 +212,14 @@ export const apiCuenta = {
 // form-urlencoded SIN código → el backend resuelve por email: gerente_cadena o
 // empleado_cadena. Los emails son únicos globalmente (gerente = un usuario más),
 // así que no hay ambigüedad; ambos roles pueden usar la app.
-export async function loginCuenta(email, password) {
+// `codigo2fa`: verificación en dos pasos (hardening caso 7). Si el gerente la tiene activa y no
+// vino, la API responde 403 con FALTA_2FA y la pantalla de ingreso muestra el campo.
+export const FALTA_2FA = "Falta el código de verificación.";
+export async function loginCuenta(email, password, codigo2fa) {
     const form = new URLSearchParams();
     form.append("username", email);
     form.append("password", password);
+    if (codigo2fa) form.append("codigo_2fa", codigo2fa);
     const data = await apiFetch("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },

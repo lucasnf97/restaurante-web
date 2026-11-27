@@ -563,11 +563,16 @@ const api = {
 };
 
 // ── LOGIN ─────────────────────────────────────────────────────
-async function login(username, password, codigo) {
+// `codigo2fa`: el de la verificación en dos pasos (hardening caso 7). Si la persona la tiene
+// activa y no vino, la API responde 403 con el texto FALTA_2FA: index.html muestra el campo y
+// vuelve a llamar con él.
+const FALTA_2FA = "Falta el código de verificación.";
+async function login(username, password, codigo, codigo2fa) {
     const formData = new URLSearchParams();
     formData.append("username", username);
     formData.append("password", password);
     if (codigo) formData.append("codigo", codigo);
+    if (codigo2fa) formData.append("codigo_2fa", codigo2fa);
 
     const res = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
