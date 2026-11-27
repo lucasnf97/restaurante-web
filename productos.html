@@ -7,8 +7,10 @@
 <script id="tema-boot">try{var s=localStorage.getItem('token'),k='@anon';if(s){var p=JSON.parse(atob(s.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));k=(p.admin_override||p.rol==='superadmin')?'@super':(p.sub||'@anon');}var t=localStorage.getItem('tema::'+k)||localStorage.getItem('tema_ultimo')||'auto';document.documentElement.dataset.tema=(t==='auto')?(matchMedia('(prefers-color-scheme:dark)').matches?'oscuro':'claro'):t;}catch(e){}</script>
 <link rel="stylesheet" href="css/tema.css?v=5">
     <!-- Quill rich-text editor -->
-    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet">
-    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+    <!-- Copia propia en vendor/ (hardening caso 5). Quill 2.0.2 (la 2.0.3 tiene GHSA-v3m3-f69x-jf25, sin arreglo). La 1.3.7 armaba el HTML pegado con
+         innerHTML y un <img onerror> ejecutaba código (GHSA-4943-9vgg-gr5r). -->
+    <link href="vendor/quill-2.0.2/quill.snow.css" rel="stylesheet">
+    <script src="vendor/quill-2.0.2/quill.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--sup-app, #f0f2f5); min-height: 100vh; }
@@ -2332,10 +2334,19 @@ function cerrarModal(id) { document.getElementById(id).classList.remove('active'
                 cont.innerHTML = `<iframe src="${API_URL}${doc.archivo_url}"
                                           style="width:100%;height:100%;min-height:460px;border:none;border-radius:10px;"></iframe>`;
             } else {
-                cont.innerHTML = `
-                    <div style="padding:28px 36px;font-family:'Segoe UI',sans-serif;font-size:14px;line-height:1.7;overflow-y:auto;height:100%;">
-                        ${doc.contenido}
-                    </div>`;
+                // La receta es HTML que escribió alguien: se muestra AISLADA (hardening caso 5).
+                // Con innerHTML, un <img onerror> guardado por la API ejecutaba código con la sesión
+                // de quien la abriera. `sandbox` sin allow-scripts: sin código, sin cookies ni
+                // localStorage del sitio. Isla clara a propósito (documento sobre el escritorio).
+                const ifr = document.createElement('iframe');
+                ifr.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+                ifr.title = 'Receta';
+                ifr.style.cssText = 'width:100%;height:100%;min-height:460px;border:none;border-radius:10px;background:#fff;';
+                ifr.srcdoc = '<!doctype html><meta charset="utf-8"><base target="_blank">' +
+                    '<style>body{margin:0;padding:28px 36px;font-family:"Segoe UI",sans-serif;font-size:14px;' +
+                    'line-height:1.7;color:#111;background:#fff}img{max-width:100%}</style>' + (doc.contenido || '');
+                cont.innerHTML = '';
+                cont.appendChild(ifr);
             }
         } catch(e) {
             cont.innerHTML = `<div style="padding:24px;color: var(--pel-tx-2, #dc2626);">Error al cargar la receta: ${e.message}</div>`;
@@ -2379,8 +2390,11 @@ function cerrarModal(id) { document.getElementById(id).classList.remove('active'
 
     async function guardarRecetaDoc() {
         if (!_quillEditor || !_recDocProdId) return;
-        const contenido = _quillEditor.root.innerHTML;
-        if (!contenido || contenido === '<p><br></p>') {
+        // Quill 2: `root.innerHTML` guarda las viñetas como <ol><li data-list="bullet">, que
+        // cualquier otro visor pinta numeradas. getSemanticHTML() da <ul>/<ol> de verdad (la 2.0.3
+        // además volvía &nbsp; cada espacio y el texto no cortaba línea: se normaliza por las dudas).
+        const contenido = _quillEditor.getSemanticHTML().replace(/&nbsp;/g, ' ');
+        if (_quillEditor.getLength() <= 1) {
             alert('La receta está vacía. Escribí algo antes de guardar.'); return;
         }
         const btn = document.getElementById('btn-guardar-receta-doc');

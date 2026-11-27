@@ -577,11 +577,14 @@
 <script src="js/sidebar.js"></script>
 <script src="js/api.js"></script>
 <script src="js/moneda.js"></script>
-<!-- pdf.js: render del PDF a canvas para poder dibujar los recuadros de la fuente (Parte B2) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script>
-  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+<!-- pdf.js: render del PDF a canvas para poder dibujar los recuadros de la fuente (Parte B2).
+     Copia propia en vendor/ (hardening caso 5). La 3.11 ejecutaba código de un PDF armado a
+     propósito (CVE-2024-4367) — justo lo que se abre acá: facturas de proveedores. Desde la 4 es
+     un módulo: deja `window.pdfjsLib` al cargar (antes de que alguien abra un PDF); si no
+     cargó, `_renderPdf` cae al visor nativo del navegador. -->
+<script type="module">
+  import "./vendor/pdfjs-6.5.438/pdf.min.js";
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "vendor/pdfjs-6.5.438/pdf.worker.min.js";
 </script>
 <script>
 requireAuth();
@@ -847,7 +850,7 @@ async function _cargarPdfLib() {
     if (window.PDFLib) return;
     await new Promise((res, rej) => {
         const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
+        s.src = 'vendor/pdf-lib-1.17.1/pdf-lib.min.js';   // copia propia (hardening caso 5)
         s.onload = res;
         s.onerror = () => rej(new Error('No se pudo cargar el componente para unir PDFs (¿sin internet?)'));
         document.head.appendChild(s);
@@ -1823,7 +1826,8 @@ async function _renderPdf(file, cont) {
         return;
     }
     const buf = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    // isEvalSupported: false — nunca compilar código desde un PDF (defensa extra, además de la versión).
+    const pdf = await pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
     cont.innerHTML = '';
     for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
@@ -1834,7 +1838,7 @@ async function _renderPdf(file, cont) {
         canvas.style.width = '100%'; canvas.style.height = 'auto'; canvas.style.display = 'block';
         const overlay = document.createElement('div'); overlay.className = 'conf-viewer-overlay'; overlay.dataset.page = p;
         wrap.appendChild(canvas); wrap.appendChild(overlay); cont.appendChild(wrap);
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport }).promise;
         // Capa de texto: caja (en %) de cada fragmento + string concatenado con mapa char→fragmento,
         // para ubicar con precisión el texto que devuelve la IA.
         try {
