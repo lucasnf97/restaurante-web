@@ -336,6 +336,14 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
     <div class="modal">
         <h3 id="db-titulo">Base de datos</h3>
 
+        <!-- Caso 9: con la verificación en dos pasos activa, todo lo de esta ventana pide el código. -->
+        <div id="db-2fa" style="display:none;padding:12px 0;border-bottom: 1px solid var(--bd-4, #f1f5f9);">
+            <div style="font-weight:700;color: var(--tx, #1a1a2e);margin-bottom:4px;">🔐 Código de verificación</div>
+            <div class="hint" style="margin-bottom:8px;">Tenés la verificación en dos pasos activa: lo que hagas en esta ventana pide además el código de 6 números de la app. Cada código sirve una sola vez.</div>
+            <input type="text" id="db-codigo-2fa" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"
+                   style="width:100%;padding:9px 11px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;">
+        </div>
+
         <div style="padding:12px 0;border-bottom: 1px solid var(--bd-4, #f1f5f9);">
             <div style="font-weight:700;color: var(--tx, #1a1a2e);margin-bottom:4px;">🖥️ Clave de la caja</div>
             <div class="hint" style="margin-bottom:8px;">Va en "Clave de la caja" al instalar el servidor local de ESTE restaurante (el instalador la comprueba con la nube). Sin ella la caja no sincroniza.</div>
@@ -359,7 +367,9 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
 
         <div style="padding:12px 0;border-bottom: 1px solid var(--bd-4, #f1f5f9);">
             <div style="font-weight:700;color:#1a1a2e;margin-bottom:4px;">⬇️ Backup</div>
-            <div class="hint" style="margin-bottom:8px;">Descarga un archivo con TODOS los datos del restaurante (incluye URLs de imágenes/facturas en Cloudinary).</div>
+            <div class="hint" style="margin-bottom:8px;">Descarga un archivo con todos los datos del restaurante, sin contraseñas, PIN ni claves de pago. Al restaurarlo, cada persona conserva la contraseña que tiene hoy.</div>
+            <input type="password" id="db-pass-backup" placeholder="Tu contraseña de super-admin" autocomplete="off"
+                   style="width:100%;padding:9px 11px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;margin-bottom:8px;">
             <button class="btn btn-secondary" onclick="dbBackup()">Descargar backup</button>
         </div>
 
@@ -392,7 +402,7 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
             <button class="btn-x" onclick="dbFormatear()">Formatear base</button>
         </div>
 
-        <div class="msg" id="db-msg"></div>
+        <div class="msg" id="db-msg" style="white-space:pre-line;"></div>
         <div class="modal-footer">
             <button class="btn btn-primary" onclick="cerrarModal('modal-db')">Cerrar</button>
         </div>
@@ -825,10 +835,32 @@ function gestionarDb(rid, codigo, nombre, oficial){
     document.getElementById('db-pass-format').value='';
     document.getElementById('db-pass-caja').value='';
     document.getElementById('db-pass-saft').value='';
+    document.getElementById('db-pass-backup').value='';
+    document.getElementById('db-codigo-2fa').value='';
     document.getElementById('db-clave-caja').style.display='none';
     document.getElementById('db-clave-caja-txt').textContent='';
     _dbMostrarOficial(oficial);
+    _dbVer2fa(false);
     document.getElementById('modal-db').classList.add('active');
+}
+// Verificación en dos pasos (hardening caso 9): si el super-admin la tiene activa, todo lo que se
+// hace desde esta ventana pide además el código de la app. Cada código sirve una sola vez.
+async function _dbVer2fa(mostrar){
+    const caja=document.getElementById('db-2fa');
+    if(mostrar){ caja.style.display=''; return; }
+    caja.style.display='none';
+    try{ const e=await api.get('/2fa'); if(e && e.activo) caja.style.display=''; }catch(e){}
+}
+function _db2fa(){ return document.getElementById('db-codigo-2fa').value.trim() || null; }
+function _dbUsado(){ document.getElementById('db-codigo-2fa').value=''; }
+function _dbError(err){
+    if(err.message===FALTA_2FA){
+        _dbVer2fa(true);
+        document.getElementById('db-codigo-2fa').focus();
+        _dbMsg('err', _t('Escribí el código de verificación de la app.'));
+        return;
+    }
+    _dbMsg('err', _t('Error: {0}', {0: err.message}));
 }
 // Demo / oficial (2026-11-15): en una demo se puede pasar a oficial y formatear; un oficial
 // no se formatea (restaurar sí). La API lo impide igual: esto sólo no ofrece lo que no va.
@@ -849,11 +881,12 @@ async function dbPasarAOficial(){
     if(!confirm(_t('{0} pasa a OFICIAL para siempre: se borran todas sus ventas de prueba y el stock queda en 0. ¿Continuar?', {0: _dbCodigo}))) return;
     _dbMsg('', _t('Pasando a oficial…'));
     try{
-        const res = await api.post('/restaurantes/'+_dbId+'/pasar-a-oficial', { password:pass, confirmacion:conf });
+        const res = await api.post('/restaurantes/'+_dbId+'/pasar-a-oficial', { password:pass, confirmacion:conf, codigo_2fa:_db2fa() });
+        _dbUsado();
         _dbMostrarOficial(true);
         _dbMsg('ok', res.mensaje);
         cargarRestaurantes();
-    }catch(err){ _dbMsg('err', _t('Error: {0}', {0: err.message})); }
+    }catch(err){ _dbError(err); }
 }
 // Clave de sincronización PROPIA del restaurante (cumplimiento DK F4b): la que se escribe al
 // instalar su caja. La global sigue andando para lo demás, pero no baja el certificado de firma.
@@ -861,12 +894,13 @@ async function dbClaveCaja(){
     const pass=document.getElementById('db-pass-caja').value;
     if(!pass){ _dbMsg('err', _t('Ingresá tu contraseña de super-admin.')); return; }
     try{
-        const res = await api.post('/restaurantes/'+_dbId+'/clave-caja', { password:pass });
+        const res = await api.post('/restaurantes/'+_dbId+'/clave-caja', { password:pass, codigo_2fa:_db2fa() });
+        _dbUsado();
         document.getElementById('db-pass-caja').value='';
         document.getElementById('db-clave-caja-txt').textContent=res.clave;
         document.getElementById('db-clave-caja').style.display='flex';
         _dbMsg('', '');
-    }catch(err){ _dbMsg('err', _t('Error: {0}', {0: err.message})); }
+    }catch(err){ _dbError(err); }
 }
 async function copiarClaveCaja(){
     try{
@@ -883,8 +917,9 @@ async function dbSaftCompleto(){
     try{
         const res = await fetch(API_URL+'/restaurantes/'+_dbId+'/saft', { method:'POST',
             headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+getToken() },
-            body: JSON.stringify({ password:pass }) });
+            body: JSON.stringify({ password:pass, codigo_2fa:_db2fa() }) });
         if(!res.ok){ const e = await res.json().catch(()=>({})); throw new Error(e.detail || res.status); }
+        _dbUsado();
         const nombre = ((res.headers.get('Content-Disposition')||'').match(/filename="([^"]+)"/)||[])[1]
                        || ('SAF-T_'+_dbCodigo+'.zip');
         const url = URL.createObjectURL(await res.blob());
@@ -893,19 +928,25 @@ async function dbSaftCompleto(){
         setTimeout(()=>URL.revokeObjectURL(url), 60000);
         document.getElementById('db-pass-saft').value='';
         _dbMsg('ok', _t('Registro de ventas descargado.'));
-    }catch(err){ _dbMsg('err', _t('Error: {0}', {0: err.message})); }
+    }catch(err){ _dbError(err); }
 }
 function _dbMsg(cls,txt){ const m=document.getElementById('db-msg'); m.className='msg '+cls; m.textContent=txt; }
+// El backup no lleva contraseñas, PIN ni claves de pago (API: app/respaldo.py, caso 9) y pide la
+// contraseña del super-admin (antes salía con la sesión sola).
 async function dbBackup(){
-    _dbMsg('', 'Generando backup…');
+    const pass=document.getElementById('db-pass-backup').value;
+    if(!pass){ _dbMsg('err', _t('Ingresá tu contraseña de super-admin.')); return; }
+    _dbMsg('', _t('Generando backup…'));
     try{
-        const data = await api.post('/restaurantes/'+_dbId+'/db/exportar', {});
+        const data = await api.post('/restaurantes/'+_dbId+'/db/exportar', { password:pass, codigo_2fa:_db2fa() });
+        _dbUsado();
+        document.getElementById('db-pass-backup').value='';
         const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
         const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
         a.download='backup_'+_dbCodigo+'_'+new Date().toISOString().slice(0,10)+'.json';
         document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
-        _dbMsg('ok','Backup descargado.');
-    }catch(err){ _dbMsg('err','Error: '+err.message); }
+        _dbMsg('ok', _t('Backup descargado.'));
+    }catch(err){ _dbError(err); }
 }
 async function dbRestaurar(){
     const f=document.getElementById('db-file').files[0];
@@ -917,10 +958,14 @@ async function dbRestaurar(){
     try{
         const txt=await f.text();
         let data; try{ data=JSON.parse(txt); }catch{ throw new Error('El archivo no es un JSON válido'); }
-        const res = await api.post('/restaurantes/'+_dbId+'/db/importar', { password:pass, data });
-        _dbMsg('ok', res.mensaje + (res.advertencias ? (' ('+res.advertencias.length+' advertencias)') : ''));
+        const res = await api.post('/restaurantes/'+_dbId+'/db/importar', { password:pass, data, codigo_2fa:_db2fa() });
+        _dbUsado();
+        document.getElementById('db-pass-restore').value='';
+        // Los avisos se muestran enteros: dicen, por ejemplo, quién vuelve sin contraseña.
+        const adv = res.advertencias || [];
+        _dbMsg('ok', res.mensaje + (adv.length ? '\n• ' + adv.join('\n• ') : ''));
         cargarRestaurantes();
-    }catch(err){ _dbMsg('err','Error: '+err.message); }
+    }catch(err){ _dbError(err); }
 }
 async function dbFormatear(){
     const pass=document.getElementById('db-pass-format').value;
@@ -929,10 +974,11 @@ async function dbFormatear(){
     if(!confirm('Confirmación final: se borran TODOS los datos de '+_dbCodigo+'. Esta acción no se puede deshacer.')) return;
     _dbMsg('', 'Formateando…');
     try{
-        const res = await api.post('/restaurantes/'+_dbId+'/db/formatear', { password:pass });
+        const res = await api.post('/restaurantes/'+_dbId+'/db/formatear', { password:pass, codigo_2fa:_db2fa() });
+        _dbUsado();
         _dbMsg('ok', res.mensaje);
         cargarRestaurantes();
-    }catch(err){ _dbMsg('err','Error: '+err.message); }
+    }catch(err){ _dbError(err); }
 }
 
 // ── Códigos de restaurantes ───────────────────────────────────
