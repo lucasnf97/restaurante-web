@@ -22,11 +22,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Control de cambios (hardening caso 10, 2026-11-27): nada se publica si estos controles
+  # fallan. Van en un trabajo APARTE para que node_modules no termine publicado en Pages.
+  controles:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d1.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       # Hardening caso 6: ninguna página se publica sin su bloque de seguridad (CSP +
@@ -35,6 +35,23 @@ jobs:
       # correr `node tools/seguridad.js --escribir` y volver a subir.
       - name: Seguridad de las páginas
         run: node tools/seguridad.js --verificar
+      # Caso 10: cada página se abre en Chrome con la API simulada; un error de JavaScript al
+      # cargar, un archivo propio que falta o un bloqueo de la CSP frenan la publicación.
+      - name: Humo de todas las páginas
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node tools/humo-ci.js
+
+  deploy:
+    needs: controles
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d1.outputs.page_url || steps.d2.outputs.page_url || steps.d3.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
