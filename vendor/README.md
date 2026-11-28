@@ -12,6 +12,14 @@ la web lista para una Content-Security-Policy sin dominios de terceros (caso 6).
 | pdf-lib | 1.17.1 | facturas (unir PDFs) | MIT |
 | Quill | 2.0.2 | productos (editor de recetas) | BSD-3-Clause |
 | qrcodejs | 1.0.0 | configuracion (QR del TPV virtual) | MIT |
+| Fuentes Poppins + Figtree (`@fontsource/*`, en `fuentes-5.3.0/`) | 5.3.0 | reserva, takeaway, dividir (páginas públicas de clientes) | OFL-1.1 |
+
+**Fuentes (hardening caso 13, 2026-11-28):** antes salían de Google Fonts y la IP de cada cliente
+que abría reservas, take away o dividir la cuenta iba a Google. Ahora se sirven desde el sitio y
+la CSP ya no permite `fonts.googleapis.com` ni `fonts.gstatic.com`. Sólo los subconjuntos
+`latin` y `latin-ext` (cubren castellano, inglés y danés) y sólo `woff2`. `fuentes.css` lo arma
+un script a partir del CSS del paquete, con los mismos `unicode-range`; los `.woff2` son los del
+paquete sin tocar.
 
 **Cambios de versión al traerlas (2026-11-27):**
 - pdf.js 3.11.174 → **6.5.438**: la 3.x ejecutaba código de un PDF armado (CVE-2024-4367), y
@@ -38,6 +46,16 @@ paquete al bajarlo). Huellas sha256 (primeros 16):
 | `qrcodejs-1.0.0/qrcode.min.js` | `c541ef06327885a8…` |
 | `quill-2.0.2/quill.js` | `e6aeee50e3a5afcf…` |
 | `quill-2.0.2/quill.snow.css` | `6005ac521f488a6a…` |
+| `fuentes-5.3.0/files/figtree-latin-400-normal.woff2` | `8f98dd642986f1fa…` |
+| `fuentes-5.3.0/files/figtree-latin-500-normal.woff2` | `953a6a4294b1205a…` |
+| `fuentes-5.3.0/files/figtree-latin-600-normal.woff2` | `367d713287918784…` |
+| `fuentes-5.3.0/files/figtree-latin-ext-400-normal.woff2` | `3f58126100ed4da0…` |
+| `fuentes-5.3.0/files/figtree-latin-ext-500-normal.woff2` | `65f0ca6dc939a76e…` |
+| `fuentes-5.3.0/files/figtree-latin-ext-600-normal.woff2` | `066f04a662a3b3f7…` |
+| `fuentes-5.3.0/files/poppins-latin-500-normal.woff2` | `cd36de204aca2d5f…` |
+| `fuentes-5.3.0/files/poppins-latin-600-normal.woff2` | `f4e80d9dfd374d02…` |
+| `fuentes-5.3.0/files/poppins-latin-ext-500-normal.woff2` | `af5fda16a19169e0…` |
+| `fuentes-5.3.0/files/poppins-latin-ext-600-normal.woff2` | `bb1f2d582e7fba58…` |
 
 **Para actualizar una:** `npm pack <paquete>@<versión>` en una carpeta temporal, copiar el archivo
 de `package/dist` a una carpeta nueva `vendor/<nombre>-<versión>/` (con su LICENSE), cambiar las

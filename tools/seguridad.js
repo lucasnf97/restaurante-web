@@ -40,8 +40,11 @@ const EXTRA = ["portal/index.html"];
 const CSP = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",                      // sin 'unsafe-eval' a propósito
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    // Sin Google Fonts (hardening caso 13): las fuentes van en vendor/fuentes-*. Cargarlas de
+    // Google mandaba la IP de cada visitante; una página que lo vuelva a hacer queda bloqueada
+    // y el humo del deploy (tools/humo-ci.js) frena la publicación.
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     `img-src 'self' data: blob: ${API} ${NUBE_ARCHIVOS} ${LOCAL}`,
     `media-src 'self' blob: ${API} ${NUBE_ARCHIVOS} ${LOCAL}`,
     `connect-src 'self' ${API} ${NUBE_ARCHIVOS} ${LOCAL}`,
