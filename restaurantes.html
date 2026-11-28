@@ -400,7 +400,8 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
 
         <!-- Demo / oficial (2026-11-15): POST /restaurantes/{rid}/pasar-a-oficial. Sólo en demos. -->
         <div id="db-sec-oficial" style="padding:12px 0;border-bottom: 1px solid var(--bd-4, #f1f5f9);">
-            <div style="font-weight:700;color: var(--tx, #1a1a2e);margin-bottom:4px;">⭐ Pasar a oficial</div>
+            <div style="font-weight:700;color: var(--tx, #1a1a2e);margin-bottom:4px;">⭐ Pasar a oficial
+                <button class="btn btn-secondary btn-sm" style="margin-left:8px;" onclick="verPreparacion(_dbId)">📋 Ver qué falta</button></div>
             <div class="hint" style="margin-bottom:8px;">Es para siempre: no vuelve a ser demo. Se borran todas las ventas de prueba (también las importadas) y el stock queda en 0. Se conservan productos, carta, facturas de proveedores, personal y configuración. Después hay que iniciar el registro de Skat para poder vender.</div>
             <input type="password" id="db-pass-oficial" placeholder="Tu contraseña de super-admin" autocomplete="off"
                    style="width:100%;padding:9px 11px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;margin-bottom:8px;">
@@ -421,6 +422,19 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
         <div class="msg" id="db-msg" style="white-space:pre-line;"></div>
         <div class="modal-footer">
             <button class="btn btn-primary" onclick="cerrarModal('modal-db')">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- «¿Listo para oficial?» (2026-11-28): GET /restaurantes/{rid}/preparacion-oficial -->
+<div class="modal-overlay" id="modal-prep">
+    <div class="modal" style="width:min(720px,94vw);">
+        <h3 id="prep-titulo">¿Listo para oficial?</h3>
+        <div class="hint" style="margin-bottom:8px;">Lo que se puede comprobar se comprueba solo; lo demás se tilda a mano y queda quién y cuándo.</div>
+        <div id="prep-cont" class="hint">Cargando…</div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="verPreparacion(_prepId)">Actualizar</button>
+            <button class="btn btn-primary" onclick="cerrarModal('modal-prep')">Cerrar</button>
         </div>
     </div>
 </div>
@@ -768,6 +782,7 @@ async function cargarRestaurantes(){
                     <button class="btn btn-secondary btn-sm" onclick="gestionarGerentes(${r.id})">👥 Gerentes</button>
                     <button class="btn btn-secondary btn-sm" onclick="gestionarDb(${r.id}, '${esc(r.codigo)}', '${esc(r.nombre||'').replace(/'/g,"\\'")}', ${r.oficial_desde?'true':'false'})">🗄️ BD</button>
                     <button class="btn btn-secondary btn-sm" onclick="gestionarModulos(${r.id})">🧩 Módulos</button>
+                    ${r.oficial_desde ? '' : `<button class="btn btn-secondary btn-sm" onclick="verPreparacion(${r.id})" title="${esc(_t('Qué le falta para pasar a oficial'))}">📋 ${esc(_t('Pendientes'))}</button>`}
                     <button class="btn btn-secondary btn-sm" onclick="editarNombre(${r.id}, '${esc(r.nombre||'').replace(/'/g,"\\'")}')">✏️</button>
                     <button class="btn btn-secondary btn-sm" onclick="editarCodigo(${r.id}, '${esc(r.codigo)}')">🔑</button>
                     <button class="btn btn-secondary btn-sm" onclick="toggleActivo(${r.id}, ${r.activo})">${r.activo?'⏸':'▶'}</button>
@@ -954,6 +969,50 @@ function _dbError(err){
     }
     _dbMsg('err', _t('Error: {0}', {0: err.message}));
 }
+// ── «¿Listo para oficial?» (2026-11-28) ───
+let _prepId = null;
+async function verPreparacion(rid){
+    _prepId = rid;
+    const cont = document.getElementById('prep-cont');
+    document.getElementById('modal-prep').classList.add('active');
+    cont.textContent = _t('Cargando…');
+    try{
+        const d = await api.get('/restaurantes/' + rid + '/preparacion-oficial');
+        const r = d.restaurante;
+        document.getElementById('prep-titulo').textContent =
+            _t('¿Listo para oficial? — {0} ({1})', {0: r.nombre || r.codigo, 1: r.codigo});
+        const ICONO = {ok: '✅', falta: '❌', aviso: '⚠️', info: 'ℹ️'};
+        const COLOR = {ok: 'var(--ok-tx,#16a34a)', falta: 'var(--pel-tx-2,#dc2626)', aviso: 'var(--av-tx,#b45309)', info: 'var(--tx-3,#6b7280)'};
+        let h = '';
+        if (r.oficial_desde) h += `<div style="margin-bottom:10px;">${esc(_t('Ya es oficial desde el {0}.', {0: fechaCorta(r.oficial_desde)}))}</div>`;
+        const res = d.resumen;
+        h += `<div style="font-weight:700;margin-bottom:10px;color:${res.faltan ? COLOR.falta : COLOR.ok};">` +
+             esc(res.faltan ? _t('Faltan {0} · avisos {1}', {0: res.faltan, 1: res.avisos})
+                            : _t('No falta nada · avisos {0}', {0: res.avisos})) + '</div>';
+        for (const g of d.grupos) {
+            h += `<div style="font-weight:700;margin:14px 0 6px;color:var(--tx,#111827);">${esc(_t(g.titulo))}</div>`;
+            for (const it of g.items) {
+                const marca = it.marca ? `<div style="font-size:12px;color:var(--tx-3,#6b7280);">${esc(_t('Tildado por {0} el {1}', {0: it.marca.por, 1: it.marca.en}))}</div>` : '';
+                const control = it.manual
+                    ? `<input type="checkbox" ${it.estado === 'ok' ? 'checked' : ''} style="margin-right:8px;cursor:pointer;"
+                         onchange="marcarPreparacion('${esc(it.id)}', this.checked)">`
+                    : `<span style="margin-right:8px;">${ICONO[it.estado] || ''}</span>`;
+                h += `<div style="display:flex;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--bd-4,#f1f5f9);">
+                        <div style="padding-top:1px;">${control}</div>
+                        <div><div style="font-weight:600;color:${it.manual ? 'var(--tx,#111827)' : COLOR[it.estado]};">${esc(_t(it.titulo))}</div>
+                        ${it.detalle ? `<div style="font-size:12.5px;color:var(--tx-2,#374151);">${esc(_t(it.detalle))}</div>` : ''}${marca}</div>
+                      </div>`;
+            }
+        }
+        cont.innerHTML = h;
+    }catch(e){ cont.textContent = _t('No se pudo cargar: ') + e.message; }
+}
+async function marcarPreparacion(item, hecho){
+    try{ await api.put('/restaurantes/' + _prepId + '/preparacion-oficial/marca', {item, hecho}); }
+    catch(e){ alert(e.message); }
+    verPreparacion(_prepId);
+}
+
 // Demo / oficial (2026-11-15): en una demo se puede pasar a oficial y formatear; un oficial
 // no se formatea (restaurar sí). La API lo impide igual: esto sólo no ofrece lo que no va.
 function _dbMostrarOficial(oficial){

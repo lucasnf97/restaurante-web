@@ -199,6 +199,17 @@ I18N.agregar({
     "La última prueba de restauración ({0}) FALLÓ: {1}": ["The last restore test ({0}) FAILED: {1}", "Seneste gendannelsestest ({0}) MISLYKKEDES: {1}"],
     "La prueba de restauración está atrasada: hace más de 40 días.": ["The restore test is overdue: more than 40 days.", "Gendannelsestesten er forsinket: over 40 dage."],
     "Todavía no se hizo ninguna prueba de restauración.": ["No restore test has been run yet.", "Der er endnu ikke kørt nogen gendannelsestest."],
+    // ¿Listo para oficial? (2026-11-28)
+    "Pendientes": ["To do", "Mangler"],
+    "Qué le falta para pasar a oficial": ["What it still needs to go live", "Hvad der mangler for at gå live"],
+    "¿Listo para oficial?": ["Ready to go live?", "Klar til at gå live?"],
+    "¿Listo para oficial? — {0} ({1})": ["Ready to go live? — {0} ({1})", "Klar til at gå live? — {0} ({1})"],
+    "Lo que se puede comprobar se comprueba solo; lo demás se tilda a mano y queda quién y cuándo.": ["What can be checked is checked automatically; the rest is ticked by hand, recording who and when.", "Det, der kan kontrolleres, kontrolleres automatisk; resten afkrydses manuelt med hvem og hvornår."],
+    "📋 Ver qué falta": ["📋 See what's missing", "📋 Se hvad der mangler"],
+    "Ya es oficial desde el {0}.": ["Live since {0}.", "Live siden {0}."],
+    "Faltan {0} · avisos {1}": ["{0} missing · {1} warnings", "{0} mangler · {1} advarsler"],
+    "No falta nada · avisos {0}": ["Nothing missing · {0} warnings", "Intet mangler · {0} advarsler"],
+    "Tildado por {0} el {1}": ["Ticked by {0} on {1}", "Afkrydset af {0} den {1}"],
     // Monitoreo y alertas (hardening caso 15)
     "🚨 Monitoreo y alertas": ["🚨 Monitoring and alerts", "🚨 Overvågning og alarmer"],
     "La API avisa por correo si hay errores en serie, muchos ingresos fallidos o un problema con los respaldos (a lo sumo una vez por hora por tipo). Los errores se guardan sin datos personales: sólo la ruta, el tipo y el lugar del código.": ["The API sends an email if there are errors in a row, many failed sign-ins or a problem with the backups (at most once an hour per type). Errors are stored without personal data: only the route, the type and the place in the code.", "API'et sender en e-mail, hvis der er fejl i træk, mange mislykkede logins eller et problem med sikkerhedskopierne (højst én gang i timen pr. type). Fejl gemmes uden personoplysninger: kun ruten, typen og stedet i koden."],
