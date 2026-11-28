@@ -526,6 +526,7 @@ async function cargarRespaldos(){
             ? linea(!r.respaldo_atrasado, _t('Última copia: {0} ({1}).', {0: f(r.ultimo.fecha), 1: mb(r.ultimo.bytes)})
                                         + (r.respaldo_atrasado ? ' ' + _t('Está atrasada: hace más de un día y medio que no llega una.') : ''))
             : linea(false, _t('Todavía no llegó ninguna copia. Falta configurar los servicios programados en Railway (respaldos/README.md).'));
+        if(r.ultimo && r.ultimo.aviso) h += linea(false, _t('Aviso de la última copia: {0}', {0: r.ultimo.aviso}));
         if(r.error) h += linea(false, _t('Error de la última corrida ({0}): {1}', {0: f(r.error.fecha), 1: r.error.detalle}));
         if(r.prueba){
             const ok = r.prueba.ok && !r.prueba_atrasada;

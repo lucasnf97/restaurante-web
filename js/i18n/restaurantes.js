@@ -194,6 +194,7 @@ I18N.agregar({
     "Está atrasada: hace más de un día y medio que no llega una.": ["It's overdue: none has arrived for more than a day and a half.", "Den er forsinket: der er ikke kommet nogen i over halvanden dag."],
     "Todavía no llegó ninguna copia. Falta configurar los servicios programados en Railway (respaldos/README.md).": ["No copy has arrived yet. The scheduled services still need to be set up in Railway (respaldos/README.md).", "Der er endnu ikke kommet nogen kopi. De planlagte tjenester skal stadig sættes op i Railway (respaldos/README.md)."],
     "Error de la última corrida ({0}): {1}": ["Error in the last run ({0}): {1}", "Fejl i seneste kørsel ({0}): {1}"],
+    "Aviso de la última copia: {0}": ["Warning from the last copy: {0}", "Advarsel fra seneste kopi: {0}"],
     "Última prueba de restauración: {0}, bien ({1} restaurantes comparados con la base).": ["Last restore test: {0}, OK ({1} restaurants compared with the database).", "Seneste gendannelsestest: {0}, OK ({1} restauranter sammenlignet med databasen)."],
     "La última prueba de restauración ({0}) FALLÓ: {1}": ["The last restore test ({0}) FAILED: {1}", "Seneste gendannelsestest ({0}) MISLYKKEDES: {1}"],
     "La prueba de restauración está atrasada: hace más de 40 días.": ["The restore test is overdue: more than 40 days.", "Gendannelsestesten er forsinket: over 40 dage."],
