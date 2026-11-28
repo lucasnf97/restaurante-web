@@ -153,6 +153,12 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
     </div>
 
     <div id="view-seg" style="display:none;">
+        <!-- Respaldos externos (hardening caso 14): los anotan los servicios programados de Railway -->
+        <div class="card">
+            <h3>💾 Respaldos externos</h3>
+            <div class="hint" style="margin-bottom:8px;">Cada noche se guarda una copia cifrada de toda la base fuera de Railway, en la UE. Una vez por mes se prueba que esa copia se pueda restaurar de verdad.</div>
+            <div id="seg-respaldos" class="hint">Cargando…</div>
+        </div>
         <!-- Verificación en dos pasos del super-admin (hardening caso 7): js/segundo-factor.js -->
         <div class="card" id="card-2fa-sa" style="display:none;"></div>
         <div class="card">
@@ -457,7 +463,7 @@ function verTab(t){
     if(t==='cod'){ cargarCodigos(); cargarPaisesCiudades(); }
     if(t==='ger'){ cargarCodigoGerente(); }
     if(t==='uso'){ cargarUso(); }
-    if(t==='seg'){ cargarCsp(); SegundoFactor.montar(document.getElementById('card-2fa-sa')); }
+    if(t==='seg'){ cargarRespaldos(); cargarCsp(); SegundoFactor.montar(document.getElementById('card-2fa-sa')); }
     if(t==='act'){ RegistroActividad.montar(document.getElementById('act-cont'), { ruta: '/superadmin/auditoria', conRestaurante: true }); }
 }
 
@@ -504,6 +510,34 @@ async function quitar2faGerente(id){
     if(!confirm(_t('¿Quitar la verificación en dos pasos de {0}? Va a entrar sólo con su contraseña hasta que la vuelva a activar.', {0: g ? nombreGer(g) : id}))) return;
     try{ await api.delete('/2fa/gerente/' + id); await cargarGerentes(); }
     catch(e){ alert(e.message); }
+}
+
+// ── Respaldos externos (hardening caso 14) ───
+// GET /superadmin/respaldos: última copia, último error y última prueba de restauración.
+async function cargarRespaldos(){
+    const cont = document.getElementById('seg-respaldos');
+    const f = d => d ? new Date(d).toLocaleString() : '';
+    const mb = b => (Number(b || 0) / 1048576).toFixed(1) + ' MB';
+    const linea = (ok, txt) => `<div style="color:${ok ? 'var(--ok-tx,#16a34a)' : 'var(--pel-tx-2,#dc2626)'};margin:3px 0;">${ok ? '✓' : '⚠'} ${esc(txt)}</div>`;
+    try{
+        const r = await api.get('/superadmin/respaldos');
+        let h = '';
+        h += r.ultimo
+            ? linea(!r.respaldo_atrasado, _t('Última copia: {0} ({1}).', {0: f(r.ultimo.fecha), 1: mb(r.ultimo.bytes)})
+                                        + (r.respaldo_atrasado ? ' ' + _t('Está atrasada: hace más de un día y medio que no llega una.') : ''))
+            : linea(false, _t('Todavía no llegó ninguna copia. Falta configurar los servicios programados en Railway (respaldos/README.md).'));
+        if(r.error) h += linea(false, _t('Error de la última corrida ({0}): {1}', {0: f(r.error.fecha), 1: r.error.detalle}));
+        if(r.prueba){
+            const ok = r.prueba.ok && !r.prueba_atrasada;
+            h += linea(ok, r.prueba.ok
+                ? _t('Última prueba de restauración: {0}, bien ({1} restaurantes comparados con la base).', {0: f(r.prueba.fecha), 1: r.prueba.esquemas})
+                : _t('La última prueba de restauración ({0}) FALLÓ: {1}', {0: f(r.prueba.fecha), 1: (r.prueba.problemas || []).join(' · ')}));
+            if(r.prueba.ok && r.prueba_atrasada) h += linea(false, _t('La prueba de restauración está atrasada: hace más de 40 días.'));
+        } else {
+            h += linea(false, _t('Todavía no se hizo ninguna prueba de restauración.'));
+        }
+        cont.innerHTML = h;
+    }catch(e){ cont.textContent = _t('No se pudo cargar: ') + e.message; }
 }
 
 // ── Bloqueos de la web (Content-Security-Policy, hardening caso 6) ───
