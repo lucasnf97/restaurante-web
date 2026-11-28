@@ -1,0 +1,50 @@
+# Chequeo de disponibilidad DESDE AFUERA (hardening caso 15, 2026-11-28).
+#
+# Si se cae Railway entero, la API no puede avisar sola: este chequeo corre en GitHub cada
+# ~10 minutos y prueba la API (que responda Y llegue a la base: GET /salud) y la web (Pages).
+# Cada uno tiene 3 intentos, separados 45 s, para no avisar por un tropiezo de la red. Si
+# alguno falla los 3, el trabajo falla y GitHub manda un correo a quien editó por última vez
+# este archivo (con la configuración de fábrica: Settings → Notifications → Actions).
+#
+# No usa ningún secreto ni toca nada: sólo dos GET públicos.
+# ⚠ GitHub apaga los trabajos programados de un repo público tras 60 días sin actividad
+#   (avisa por correo antes). Con cualquier push se reactivan.
+# ⚠ GitHub puede demorar los trabajos programados unos minutos: es un chequeo, no un reloj.
+name: Disponibilidad
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: disponibilidad
+  cancel-in-progress: false
+
+jobs:
+  chequear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: API (con la base) y web
+        run: |
+          probar() {   # probar <nombre> <url> <texto que tiene que estar en la respuesta>
+            for intento in 1 2 3; do
+              codigo=$(curl -sS -o cuerpo.txt -w '%{http_code}' --max-time 20 "$2") || codigo=000
+              if [ "$codigo" = "200" ] && grep -q -- "$3" cuerpo.txt; then
+                echo "✓ $1 responde (intento $intento)"
+                return 0
+              fi
+              echo "… $1: código $codigo (intento $intento)"
+              if [ "$intento" -lt 3 ]; then sleep 45; fi
+            done
+            echo "::error title=$1 no responde::$2 falló 3 veces seguidas (último código: $codigo)"
+            return 1
+          }
+          fallo=0
+          probar "API" "https://restaurante-backend-production-459b.up.railway.app/salud" '"base":true' || fallo=1
+          probar "Web" "https://lucasnf97.github.io/restaurante-web/index.html" '<html' || fallo=1
+          exit $fallo

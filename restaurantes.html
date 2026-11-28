@@ -159,6 +159,16 @@ th { color: var(--tx-4, #9ca3af); font-size:11px; text-transform:uppercase; }
             <div class="hint" style="margin-bottom:8px;">Cada noche se guarda una copia cifrada de toda la base fuera de Railway, en la UE. Una vez por mes se prueba que esa copia se pueda restaurar de verdad.</div>
             <div id="seg-respaldos" class="hint">Cargando…</div>
         </div>
+        <!-- Monitoreo y alertas (hardening caso 15): app/monitoreo.py en la API -->
+        <div class="card">
+            <h3>🚨 Monitoreo y alertas</h3>
+            <div class="hint" style="margin-bottom:8px;">La API avisa por correo si hay errores en serie, muchos ingresos fallidos o un problema con los respaldos (a lo sumo una vez por hora por tipo). Los errores se guardan sin datos personales: sólo la ruta, el tipo y el lugar del código.</div>
+            <div id="seg-monitoreo" class="hint">Cargando…</div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn" onclick="probarAlerta()">Mandar un correo de prueba</button>
+                <span class="msg" id="seg-msg-mon"></span>
+            </div>
+        </div>
         <!-- Verificación en dos pasos del super-admin (hardening caso 7): js/segundo-factor.js -->
         <div class="card" id="card-2fa-sa" style="display:none;"></div>
         <div class="card">
@@ -463,7 +473,7 @@ function verTab(t){
     if(t==='cod'){ cargarCodigos(); cargarPaisesCiudades(); }
     if(t==='ger'){ cargarCodigoGerente(); }
     if(t==='uso'){ cargarUso(); }
-    if(t==='seg'){ cargarRespaldos(); cargarCsp(); SegundoFactor.montar(document.getElementById('card-2fa-sa')); }
+    if(t==='seg'){ cargarRespaldos(); cargarMonitoreo(); cargarCsp(); SegundoFactor.montar(document.getElementById('card-2fa-sa')); }
     if(t==='act'){ RegistroActividad.montar(document.getElementById('act-cont'), { ruta: '/superadmin/auditoria', conRestaurante: true }); }
 }
 
@@ -539,6 +549,53 @@ async function cargarRespaldos(){
         }
         cont.innerHTML = h;
     }catch(e){ cont.textContent = _t('No se pudo cargar: ') + e.message; }
+}
+
+// ── Monitoreo y alertas (hardening caso 15) ───
+// GET /superadmin/monitoreo: a quién llegan las alertas, las últimas enviadas y los errores.
+async function cargarMonitoreo(){
+    const cont = document.getElementById('seg-monitoreo');
+    const f = d => d ? new Date(d).toLocaleString() : '';
+    const linea = (ok, txt) => `<div style="color:${ok ? 'var(--ok-tx,#16a34a)' : 'var(--pel-tx-2,#dc2626)'};margin:3px 0;">${ok ? '✓' : '⚠'} ${esc(txt)}</div>`;
+    const ETQ = {'alerta.errores': _t('Errores en serie'), 'alerta.ingresos': _t('Muchos ingresos fallidos'),
+                 'alerta.respaldos': _t('Problema con los respaldos')};
+    try{
+        const r = await api.get('/superadmin/monitoreo');
+        let h = r.destinatarios.length
+            ? linea(true, _t('Las alertas llegan a: {0}.', {0: r.destinatarios.join(', ')}))
+            : linea(false, _t('Falta la variable ALERTAS_EMAIL en Railway (restaurante-backend): las alertas quedan sólo en el registro.'));
+        h += linea(r.errores_ventana < r.umbrales.errores,
+                   _t('Errores internos en los últimos {0} minutos: {1} (alerta desde {2}).',
+                      {0: r.umbrales.ventana_min, 1: r.errores_ventana, 2: r.umbrales.errores}));
+        if(r.alertas.length){
+            h += `<div style="margin-top:10px;font-weight:600;">${esc(_t('Últimas alertas'))}</div><table style="font-size:12.5px;"><thead><tr>
+                <th>${esc(_t('Cuándo'))}</th><th>${esc(_t('Alerta'))}</th><th>${esc(_t('Detalle'))}</th><th>${esc(_t('Correo'))}</th></tr></thead><tbody>` +
+                r.alertas.map(a => {
+                    const d = a.detalle || {};
+                    return `<tr><td>${esc(f(a.cuando))}</td><td>${esc(ETQ[a.accion] || a.accion)}</td>
+                        <td>${esc(d.asunto || '')}</td><td>${a.resultado === 'ok' ? '✓' : esc(_t('no salió'))}</td></tr>`;
+                }).join('') + '</tbody></table>';
+        } else {
+            h += `<div style="margin-top:6px;">${esc(_t('No se mandó ninguna alerta.'))}</div>`;
+        }
+        if(r.errores.length){
+            h += `<div style="margin-top:10px;font-weight:600;">${esc(_t('Errores internos registrados'))}</div><table style="font-size:12.5px;"><thead><tr>
+                <th>${esc(_t('Ruta'))}</th><th>${esc(_t('Tipo'))}</th><th>${esc(_t('Lugar del código'))}</th>
+                <th>${esc(_t('Veces'))}</th><th>${esc(_t('Últimas 24 h'))}</th><th>${esc(_t('Última vez'))}</th></tr></thead><tbody>` +
+                r.errores.map(e => `<tr><td style="word-break:break-all;">${esc(e.metodo + ' ' + e.ruta)}</td><td>${esc(e.tipo)}</td>
+                    <td style="word-break:break-all;">${esc(e.lugar || '')}</td><td>${e.veces}</td><td>${e.ultimas_24h}</td>
+                    <td>${esc(f(e.ultima))}</td></tr>`).join('') + '</tbody></table>';
+        } else {
+            h += `<div style="margin-top:6px;">${esc(_t('Sin errores internos registrados.'))}</div>`;
+        }
+        cont.innerHTML = h;
+    }catch(e){ cont.textContent = _t('No se pudo cargar: ') + e.message; }
+}
+async function probarAlerta(){
+    try{
+        const r = await api.post('/superadmin/monitoreo/probar', {});
+        _segMsg('seg-msg-mon', _t('✓ Correo de prueba enviado a {0} dirección(es). Revisá la bandeja (y el spam).', {0: r.enviados}), true);
+    }catch(e){ _segMsg('seg-msg-mon', e.message, false); }
 }
 
 // ── Bloqueos de la web (Content-Security-Policy, hardening caso 6) ───
