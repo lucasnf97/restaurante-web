@@ -95,6 +95,8 @@ a.chip:hover{ background:#ECEEF2; }
 .sec{ display:flex; flex-direction:column; gap:10px; }
 .lbl{ font-size:13px; font-weight:600; color:var(--tx-2); }
 .nota{ font-size:14px; color:var(--tx-3); margin:0; max-width:60ch; }
+.consent{ display:flex; gap:8px; align-items:flex-start; font-size:14px; color:var(--tx-2, #374151); margin:2px 0 6px; cursor:pointer; }
+.consent input{ margin-top:3px; }
 
 /* Días */
 .dias{ display:flex; gap:8px; }
@@ -433,13 +435,18 @@ input:focus, textarea:focus{ border-color:var(--navy); box-shadow:0 0 0 3px rgba
                 <div class="fila">
                     <div class="campo">
                         <label for="d-alergeno" data-t="alergias"></label>
-                        <input type="text" id="d-alergeno" data-tp="alergias_ph">
+                        <input type="text" id="d-alergeno" data-tp="alergias_ph" oninput="mostrarConsentAlergias()">
                     </div>
                     <div class="campo">
                         <label for="d-notas" data-t="notas"></label>
                         <input type="text" id="d-notas" data-tp="notas_ph">
                     </div>
                 </div>
+                <!-- Alergias = dato de salud (art. 9 RGPD): consentimiento explícito, sólo si escribió algo -->
+                <label class="consent hidden" id="d-alergeno-consent-box">
+                    <input type="checkbox" id="d-alergeno-consent"><span data-t="alergias_consent"></span>
+                </label>
+                <p class="nota" id="d-privacidad"></p>
                 <div class="hp" aria-hidden="true"><label>No completar<input type="text" id="d-website" tabindex="-1" autocomplete="off"></label></div>
 
                 <div class="dup hidden" id="dup-aviso"></div>
@@ -501,6 +508,9 @@ es: {
     nombre_ph:'¿A nombre de quién?', telefono:'Teléfono', email:'Email', opcional:'Opcional',
     contacto_nota:'Deja al menos un teléfono o un email para confirmar la reserva.',
     alergias:'Alergias o restricciones', alergias_ph:'Opcional (ej.: sin gluten)',
+    alergias_consent:'Acepto que el restaurante guarde mis alergias para atenderme.',
+    err_alergias:'Para guardar tus alergias marcá la casilla de consentimiento, o dejá el campo vacío.',
+    privacidad_nota:'El restaurante usa tus datos para gestionar tu reserva. Más información en la {a}política de privacidad{/a}.',
     notas:'Notas', notas_ph:'Opcional (ocasión, preferencia de mesa…)',
     confirmar:'Confirmar reserva', confirmando:'Confirmando…', reservas_con:'Reservas con',
     titulo:'Reserva en {r}', titulo_gestion:'Tu reserva en {r}',
@@ -543,6 +553,9 @@ en: {
     nombre_ph:'Who is the booking for?', telefono:'Phone', email:'Email', opcional:'Optional',
     contacto_nota:'Leave at least a phone number or an email so we can confirm your booking.',
     alergias:'Allergies or dietary needs', alergias_ph:'Optional (e.g. gluten-free)',
+    alergias_consent:'I agree that the restaurant stores my allergies in order to serve me.',
+    err_alergias:'To store your allergies, tick the consent box or leave the field empty.',
+    privacidad_nota:'The restaurant uses your details to manage your booking. More information in the {a}privacy policy{/a}.',
     notas:'Notes', notas_ph:'Optional (occasion, seating preference…)',
     confirmar:'Confirm booking', confirmando:'Confirming…', reservas_con:'Bookings by',
     titulo:'Book at {r}', titulo_gestion:'Your booking at {r}',
@@ -585,6 +598,9 @@ da: {
     nombre_ph:'Hvilket navn skal bordet stå i?', telefono:'Telefon', email:'E-mail', opcional:'Valgfrit',
     contacto_nota:'Angiv mindst et telefonnummer eller en e-mail, så vi kan bekræfte din booking.',
     alergias:'Allergier eller kosthensyn', alergias_ph:'Valgfrit (fx glutenfri)',
+    alergias_consent:'Jeg giver samtykke til, at restauranten gemmer mine allergier for at kunne betjene mig.',
+    err_alergias:'For at gemme dine allergier skal du sætte kryds i samtykkefeltet eller lade feltet være tomt.',
+    privacidad_nota:'Restauranten bruger dine oplysninger til at håndtere din booking. Læs mere i {a}privatlivspolitikken{/a}.',
     notas:'Bemærkninger', notas_ph:'Valgfrit (anledning, ønske om bord…)',
     confirmar:'Bekræft booking', confirmando:'Bekræfter…', reservas_con:'Booking via',
     titulo:'Book bord hos {r}', titulo_gestion:'Din booking hos {r}',
@@ -659,10 +675,19 @@ function cambiarIdioma(c){
 }
 // Repinta TODO lo que tiene texto. Las vistas armadas por JS se vuelven a generar con
 // su estado actual (lo elegido no se pierde al cambiar de idioma).
+// La casilla de consentimiento de las alergias aparece sólo si escribió alguna.
+function mostrarConsentAlergias(){
+    const hay = !!$('d-alergeno').value.trim();
+    $('d-alergeno-consent-box').classList.toggle('hidden', !hay);
+    if(!hay) $('d-alergeno-consent').checked = false;
+}
 function aplicarIdioma(){
     document.documentElement.lang = LANG;
     document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
     document.querySelectorAll('[data-tp]').forEach(el => el.placeholder = t(el.dataset.tp));
+    const priv = $('d-privacidad');
+    if (priv) priv.innerHTML = esc(t('privacidad_nota'))
+        .replace('{a}', '<a href="privacidad.html" target="_blank" rel="noopener">').replace('{/a}', '</a>');
     pintarSelectorIdioma();
     if(_vista === 'mensaje'){
         $('msg-global').textContent = t(_mensajeClave);
@@ -1198,6 +1223,9 @@ async function confirmar(){
     if(!nombre){ mostrarErr(t('err_nombre')); $('d-nombre').focus(); return; }
     if(!tel && !email){ mostrarErr(t('err_contacto')); $('d-tel').focus(); return; }
     if(!state.hora){ mostrarErr(t('err_hora')); return; }
+    if($('d-alergeno').value.trim() && !$('d-alergeno-consent').checked){
+        mostrarConsentAlergias(); mostrarErr(t('err_alergias')); $('d-alergeno-consent').focus(); return;
+    }
     await enviarReserva(null);
 }
 
@@ -1220,6 +1248,7 @@ async function enviarReserva(accion){
             email: $('d-email').value.trim() || null,
             comensales: state.personas, fecha: state.fecha, hora_inicio: state.hora,
             alergeno: $('d-alergeno').value.trim() || null,
+            alergeno_consentimiento: !!$('d-alergeno').value.trim() && $('d-alergeno-consent').checked,
             notas: $('d-notas').value.trim() || null,
             website: $('d-website').value || null,
             accion: accion || null,
@@ -1415,6 +1444,8 @@ function modificarReserva(){
     $('d-tel').value = g.telefono || '';
     $('d-email').value = g.email || '';
     $('d-alergeno').value = g.alergeno || '';
+    $('d-alergeno-consent').checked = !!g.alergeno;
+    mostrarConsentAlergias();
     $('d-notas').value = g.notas || '';
     aplicarIdioma();
     buscarDisponibilidad();
