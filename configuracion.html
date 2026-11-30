@@ -88,6 +88,19 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 .cfg-grupo .cfg-section-head { cursor:default; }
 .cfg-grupo .cfg-section-head:hover { background:none; }
 .cfg-grupo .cfg-section-body { display:block; }
+.skat-guia { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+.guia-paso { display:flex; align-items:flex-start; gap:12px; padding:10px 14px; border-radius:10px;
+    border: 1px solid var(--bd, #e5e7eb); text-decoration:none; color: var(--tx-2, #374151); }
+.guia-paso:hover { background: var(--sup-2, #f9fafb); }
+.guia-n { font-weight:800; color: var(--tx-4, #9ca3af); width:18px; }
+.guia-ic { font-size:16px; width:20px; text-align:center; }
+.guia-paso b { color: var(--tx, #111827); }
+.guia-paso small { color: var(--tx-3, #6b7280); }
+.guia-ok { color: var(--ok-tx, #15803d); font-weight:700; }
+.guia-falta { color: var(--pel-tx-2, #dc2626); font-weight:700; }
+.guia-pend { color: var(--tx-4, #9ca3af); font-weight:700; }
+.moms-dk { margin-top:16px; padding:12px 14px; border-radius:10px; background: var(--sup-2, #f9fafb);
+    border: 1px solid var(--bd, #e5e7eb); font-size:14px; }
 @media (max-width:900px) {
     #cfg-layout { grid-template-columns:1fr; gap:14px; }
     #cfg-lado { position:static; }
@@ -735,6 +748,17 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     </section>
     <section class="cfg-grupo" id="grupo-skat" hidden>
         <h3 class="cfg-grupo-titulo">🧾 <span class="cfg-grupo-nombre">Ventas y Skat</span></h3>
+    <!-- Guía de puesta en marcha (sólo con país fiscal Dinamarca): 5 pasos con su estado -->
+    <div class="cfg-section" id="sec-guia" style="display:none;">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">✅</span>
+            <span class="cfg-section-title">Puesta en marcha del registro de ventas</span>
+        </div>
+        <div class="cfg-section-body">
+            <p class="cfg-hint" style="display:block;margin-top:12px;">Lo que hace falta para vender con el registro de Skat. Tocá un paso para ir a completarlo.</p>
+            <div id="skat-guia" class="skat-guia">Cargando…</div>
+        </div>
+    </div>
     <div class="cfg-section" id="sec-empresa">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">📋</span>
@@ -867,6 +891,15 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </span>
         </div>
         <div class="cfg-section-body">
+            <!-- Dinamarca (2026-11-30): moms 25 % para todo y coronas. No se editan: se muestran,
+                 y si no están así, un botón los pone. Las tasas de cambio siguen abajo. -->
+            <div id="moms-dk" class="moms-dk" style="display:none;">
+                <div id="moms-dk-estado"></div>
+                <div class="cfg-actions" style="margin-top:10px;">
+                    <button class="btn-save" id="btn-moms-dk" onclick="ponerMomsDanes()" style="display:none;">Poner 25 % y DKK</button>
+                    <span class="save-ok" id="ok-moms-dk">✓ Guardado</span>
+                </div>
+            </div>
             <!-- ── Divisa del sistema ── -->
             <div id="moneda-block" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
@@ -973,7 +1006,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
 
             <!-- ── Impuestos ── -->
-            <div style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
+            <div id="impuestos-block" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <span style="font-size:16px;">🧾</span>
                     <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Impuestos</span>
@@ -1763,6 +1796,7 @@ function _cargarSeccionLazy(id) {
     else if (id === 'puestos')     cargarPuestos();
     else if (id === 'plataformas') cargarPlataformas();
     else if (id === 'skat')        cargarSkat();
+    else if (id === 'guia')        cargarGuiaSkat();
     else if (id === 'actividad')   RegistroActividad.montar(document.getElementById('actividad-cont'), { ruta: '/auditoria' });
 }
 // El registro de actividad es del dueño y los gerentes (la API da 403 a otros roles).
@@ -1780,6 +1814,7 @@ function _fmtDia(ts) {
 }
 
 async function cargarSkat() {
+    refrescarGuia();
     const box = document.getElementById('skat-estado');
     let e;
     try { e = await apiFetch('/fiscal/diario'); }
@@ -1982,6 +2017,7 @@ function _fmtUso(ts) {
 }
 
 async function cargarPuestos() {
+    refrescarGuia();
     const tb = document.getElementById('puestos-body');
     let lista;
     try { lista = await apiFetch('/puestos'); }
@@ -2388,6 +2424,7 @@ async function guardarDatafono() {
     try {
         await apiFetch('/datafono/config', { method: 'PUT', body: JSON.stringify({ proveedor: key, config, compartido }) });
         _dfConfig = config;
+        refrescarGuia();
         document.getElementById('df-estado').textContent = '✓ Guardado';
         setTimeout(() => { document.getElementById('df-estado').textContent = ''; }, 2500);
     } catch (e) {
@@ -2469,6 +2506,112 @@ window.addEventListener('beforeunload', (e) => {
     if (_navOkCfg) return;
     if (_rolTieneCambios()) { e.preventDefault(); e.returnValue = ''; }
 });
+
+// ── Ventas y Skat: país fiscal, guía de 5 pasos, moms danés (2026-11-30) ──────────
+// Con país fiscal Dinamarca: la guía, y moms 25 % + DKK fijos (en Dinamarca no hay tasas por
+// método de pago ni IVA reducido de take away). Con otro país: todo editable como antes y el
+// grupo se llama "Ventas e impuestos".
+let _paisFiscal = null;
+const _MOMS_DK = 25;
+function _momsDkOk(cfg) {
+    return !!cfg && Math.abs((+cfg.impuesto_pct || 0) - _MOMS_DK) < 0.001
+        && (cfg.moneda_codigo || '').toUpperCase() === 'DKK'
+        && (cfg.modo_impositivo || 'predeterminado') === 'predeterminado';
+}
+function aplicarPaisFiscal() {
+    const dk = _paisFiscal === 'DK';
+    const nombre = dk ? _t('Ventas y Skat') : _t('Ventas e impuestos');
+    document.querySelectorAll('#cfg-indice [data-grupo="skat"] .cfg-ind-tx, #grupo-skat .cfg-grupo-nombre')
+        .forEach(e => { e.textContent = nombre; });
+    const op = document.querySelector('#cfg-indice-movil option[value="skat"]');
+    if (op) op.textContent = '🧾 ' + nombre;
+    document.getElementById('sec-guia').style.display = dk ? '' : 'none';
+    document.getElementById('moms-dk').style.display = dk ? '' : 'none';
+    document.getElementById('impuestos-block').style.display = dk ? 'none' : '';
+    const mGrid = document.getElementById('m-codigo').closest('.cfg-grid');
+    if (mGrid) mGrid.style.display = dk ? 'none' : '';
+    if (dk) document.getElementById('m-otro-wrap').style.display = 'none';
+    if (dk) pintarMomsDk();
+    pintarIndice();
+    if (dk && _grupoActual === 'skat') cargarGuiaSkat();
+}
+async function pintarMomsDk() {
+    let cfg;
+    try { cfg = await getCfg(); } catch (e) { return; }
+    const ok = _momsDkOk(cfg);
+    document.getElementById('moms-dk-estado').innerHTML = ok
+        ? `<span class="guia-ok">✓</span> ${esc(_t('Moms 25 % en todas las ventas · moneda DKK'))}`
+        : `<span class="guia-falta">✗</span> ${esc(_t('En Dinamarca: moms 25 % en todas las ventas y moneda DKK. Hoy: {0} % · {1}',
+              {0: cfg.impuesto_pct ?? 0, 1: cfg.moneda_codigo || '—'}))}`;
+    document.getElementById('btn-moms-dk').style.display = ok ? 'none' : '';
+}
+async function ponerMomsDanes() {
+    const user = getUser();
+    if (!user || (user.rol !== 'admin' && user.rol !== 'gerente')) {
+        alert(_t('Solo el administrador puede cambiar esta configuración.')); return;
+    }
+    let cfg = {};
+    try { cfg = await apiFetch('/config/sistema'); } catch (e) {}
+    try {
+        // Mismo PUT que guardarMoneda: se manda la configuración entera para no pisar nada.
+        await apiFetch('/config/sistema', { method: 'PUT', body: JSON.stringify({
+            moneda_codigo: 'DKK', moneda_simbolo: 'kr.', moneda_nombre: 'Dansk krone',
+            tasas_cambio: cfg.tasas_cambio || _tasas,
+            impuesto_pct: _MOMS_DK, impuesto_nombre: 'Moms', modo_impositivo: 'predeterminado',
+            imp_efectivo_pct: null, imp_tarjeta_pct: null, imp_local_pct: null,
+            imp_delivery_pct: null, imp_takeaway_pct: null,
+            takeaway_modo: cfg.takeaway_modo || 'beneficio_restaurante',
+            dia_inicio_periodo: cfg.dia_inicio_periodo || 1,
+            hora_corte_turno: cfg.hora_corte_turno ?? 6,
+            corte_cierra_fichajes: cfg.corte_cierra_fichajes || false,
+            corte_cierra_caja: cfg.corte_cierra_caja || false,
+        }) });
+        actualizarBadgeMoneda('DKK', 'kr.');
+        mostrarOk('ok-moms-dk');
+        if (typeof cargarMonedaSistema === 'function') cargarMonedaSistema();
+        cargarSeccionMoneda();
+        cargarSeccionImpuestos();
+        pintarMomsDk();
+        refrescarGuia();
+    } catch (e) { alert(_t('No se pudo guardar: {0}', {0: e.message || e})); }
+}
+function refrescarGuia() { if (_paisFiscal === 'DK') cargarGuiaSkat(); }
+async function cargarGuiaSkat() {
+    const box = document.getElementById('skat-guia');
+    if (!box || _paisFiscal !== 'DK') return;
+    const nada = () => null;
+    const [fiscal, cfg, puestos, df, diario] = await Promise.all([
+        apiFetch('/config/fiscal').catch(nada), getCfg().catch(nada),
+        apiFetch('/puestos').catch(() => []), apiFetch('/datafono/config').catch(nada),
+        apiFetch('/fiscal/diario').catch(nada)]);
+    const prov = (df && df.proveedor) || 'manual';
+    const pagosOk = prov !== 'manual' && !prov.startsWith('simulado');
+    const activos = (Array.isArray(puestos) ? puestos : []).filter(p => !p.baja_en).length;
+    const cert = diario && diario.certificado;
+    const faltan = ((fiscal && fiscal.faltan) || []).map(x => _t(_FALTA_TXT[x.split('.').pop()] || x));
+    const pasos = [
+        { k: 'empresa', t: _t('Datos de la empresa'), sec: 'empresa', e: fiscal && fiscal.completa ? 'ok' : 'falta',
+          d: fiscal && fiscal.completa ? _t('Completos') : _t('Faltan: {0}', {0: faltan.join(', ') || '—'}) },
+        { k: 'moms', t: _t('Moms y moneda'), sec: 'moms', e: _momsDkOk(cfg) ? 'ok' : 'falta',
+          d: _momsDkOk(cfg) ? _t('Moms 25 % · DKK') : _t('Tiene que ser moms 25 % y DKK') },
+        { k: 'puestos', t: _t('Puestos de venta'), sec: 'puestos', e: activos ? 'ok' : 'pendiente',
+          d: activos ? _t('{0} activo(s)', {0: activos}) : _t('Se crean solos con el primer cobro de cada terminal') },
+        { k: 'pagos', t: _t('Medios de pago'), sec: 'datafono', e: pagosOk ? 'ok' : 'falta',
+          d: pagosOk ? _t('Datáfono integrado') : _t('El pago con tarjeta tiene que pasar por un datáfono integrado (no «a mano» ni de prueba)') },
+        { k: 'certificado', t: _t('Certificado e inicio del registro'), sec: 'skat', e: cert && !cert.vencido ? 'ok' : 'falta',
+          d: !cert ? _t('Falta el certificado de firma (OCES3 del restaurante)')
+             : cert.vencido ? _t('El certificado venció: cargá uno nuevo')
+             : diario.activo ? _t('Registro de ventas iniciado')
+             : _t('Certificado cargado. El registro se inicia cuando el restaurante pasa a oficial') },
+    ];
+    const ICONO = { ok: '<span class="guia-ok">✓</span>', falta: '<span class="guia-falta">✗</span>',
+                    pendiente: '<span class="guia-pend">○</span>' };
+    box.innerHTML = pasos.map((p, i) =>
+        `<a class="guia-paso" href="#skat" data-paso="${p.k}" data-estado="${p.e}"
+            onclick="irATarjeta('${p.sec}'); return false;">
+            <span class="guia-n">${i + 1}</span><span class="guia-ic">${ICONO[p.e]}</span>
+            <span><b>${esc(p.t)}</b><br><small>${esc(p.d)}</small></span></a>`).join('');
+}
 
 // ── Índice + grupos (2026-11-30) ─────────────────────────────
 // Un grupo a la vista; cada tarjeta es una `.cfg-section` (`sec-<clave>`) y carga sus datos
@@ -2818,6 +2961,8 @@ async function cargarFiscal() {
         }
         mostrarDirLocal();
         pintarEstadoFiscal(f);
+        _paisFiscal = f.pais || null;
+        aplicarPaisFiscal();
     } catch {}
 }
 
@@ -3420,6 +3565,7 @@ async function guardarImpuesto() {
         });
         actualizarBadgeImpuesto();
         mostrarOk('ok-impuestos');
+        refrescarGuia();
         if (typeof cargarMonedaSistema === 'function') cargarMonedaSistema();
     } catch (e) {
         alert('Error al guardar: ' + (e.message || e));
@@ -3733,6 +3879,7 @@ async function guardarMoneda() {
         });
         actualizarBadgeMoneda(codigo, simbolo);
         mostrarOk('ok-moneda');
+        refrescarGuia();
         // Refrescar cache global de moneda
         if (typeof cargarMonedaSistema === 'function') cargarMonedaSistema();
     } catch (e) {

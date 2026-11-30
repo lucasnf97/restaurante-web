@@ -98,3 +98,58 @@ test.describe("Configuración: un dato, un campo", () => {
       && p.cuerpo.neg_telefono === "+45 12 34 56 78")).toBe(true);
   });
 });
+
+// ── Tarea 4: guía de Skat y moms/moneda para Dinamarca ───────────────────────────
+const PROVEEDORES = [
+  { key: "manual", nombre: "Sin integrar", integrado: false, campos: [] },
+  { key: "simulado", nombre: "Datáfono de prueba", integrado: true, campos: [] },
+  { key: "rest_generico", nombre: "Genérico REST", integrado: true, campos: [] },
+];
+const DIARIO_OK = { identidad_completa: true, activo: false, habilitado: true, clave_maestra: true,
+                    certificado: { vencido: false, cvr: "12345678", vence: "2027-12-31", dias: 390 } };
+const SKAT_OK = { ...DK, "/fiscal/diario": DIARIO_OK, "/datafono/proveedores": PROVEEDORES,
+                  "/datafono/config": { proveedor: "rest_generico", config: {} },
+                  "/puestos": [{ id: 1, register_id: "9999A-01-ABC", nombre: "Caja", baja_en: null }] };
+
+test.describe("Configuración: Ventas y Skat", () => {
+  test("Dinamarca con todo bien: moms fijo y guía en verde", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: SKAT_OK, hash: "#skat" });
+    const pasos = page.locator("#skat-guia [data-paso]");
+    await expect(pasos).toHaveCount(5);
+    await expect.poll(() => pasos.evaluateAll((els) => els.map((e) => e.dataset.estado)))
+      .toEqual(["ok", "ok", "ok", "ok", "ok"]);
+    await expect(page.locator("#moms-dk")).toContainText("25");
+    await expect(page.locator("#moms-dk")).toContainText("DKK");
+    await expect(page.locator("#imp-pct")).toBeHidden();
+    await expect(page.locator("#btn-moms-dk")).toBeHidden();
+  });
+
+  test("Dinamarca con 21 % y euros: botón para corregir", async ({ page }) => {
+    const sis = { ...CONFIG_DK.sistema, impuesto_pct: 21, moneda_codigo: "EUR", moneda_simbolo: "€" };
+    const { pedidos } = await abrir(page, "configuracion.html", {
+      respuestas: { ...SKAT_OK, "/config/sistema": sis }, hash: "#skat" });
+    await expect(page.locator('#skat-guia [data-paso="moms"]')).toHaveAttribute("data-estado", "falta");
+    await page.locator("#btn-moms-dk").click();
+    await expect.poll(() => pedidos.some((p) => p.metodo === "PUT" && p.ruta === "/config/sistema"
+      && p.cuerpo.impuesto_pct === 25 && p.cuerpo.impuesto_nombre === "Moms"
+      && p.cuerpo.moneda_codigo === "DKK")).toBe(true);
+  });
+
+  test("sin datáfono integrado el paso de pagos falta", async ({ page }) => {
+    await abrir(page, "configuracion.html", {
+      respuestas: { ...SKAT_OK, "/datafono/config": { proveedor: "simulado", config: {} } }, hash: "#skat" });
+    await expect(page.locator('#skat-guia [data-paso="pagos"]')).toHaveAttribute("data-estado", "falta");
+  });
+
+  test("otro país: sin guía y con los impuestos editables", async ({ page }) => {
+    const sis = { ...CONFIG_DK.sistema, legal_pais: "AR", impuesto_pct: 21, moneda_codigo: "ARS" };
+    const fiscal = { ...CONFIG_DK.fiscal, pais: "AR", aplica_dk: false, completa: false };
+    await abrir(page, "configuracion.html", {
+      respuestas: { ...SKAT_OK, "/config/sistema": sis, "/config/fiscal": fiscal }, hash: "#skat" });
+    await expect(page.locator("#sec-guia")).toBeHidden();
+    await expect(page.locator('#cfg-indice [data-grupo="skat"]')).toContainText("Ventas e impuestos");
+    await expect(page.locator("#moms-dk")).toBeHidden();
+    await page.locator("#modo-config").check();
+    await expect(page.locator("#imp-efectivo")).toBeEditable();
+  });
+});
