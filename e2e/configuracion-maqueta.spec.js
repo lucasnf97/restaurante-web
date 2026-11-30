@@ -223,3 +223,104 @@ test.describe("Configuración: los avisos llevan al lugar", () => {
     expect(malos).toEqual([]);
   });
 });
+
+// ── Cambios sin guardar (pedido del dueño, 2026-11-30) ──────────────────────────────
+// Si hay un cambio sin guardar y la persona toca otra tarjeta, cambia de grupo o se va de la
+// página: «Tenés cambios sin guardar. ¿Deseás aplicar los cambios?» → Ok / No / Volver.
+const CON_TEL = { ...DK, "/config/sistema": { ...CONFIG_DK.sistema, neg_telefono: "+45 11 22 33 44" } };
+const cartel = (page) => page.locator("#csg-fondo");
+const putsNegocio = (pedidos) => pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/config/negocio");
+
+test.describe("Configuración: cambios sin guardar", () => {
+  test("tocar otra tarjeta pregunta; Volver te deja donde estabas", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.click("#corte-hora");
+    await expect(cartel(page)).toBeVisible();
+    await expect(cartel(page)).toContainText("Tenés cambios sin guardar");
+    await expect(cartel(page).locator("button")).toHaveText(["Ok", "No", "Volver"]);
+    await cartel(page).getByRole("button", { name: "Volver" }).click();
+    await expect(cartel(page)).toBeHidden();
+    await expect(page.locator("#corte-hora")).not.toBeFocused();
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 99 99 99 99");
+    expect(putsNegocio(pedidos)).toEqual([]);
+  });
+
+  test("Ok guarda y sigue al otro grupo", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await cartel(page).getByRole("button", { name: "Ok" }).click();
+    await expect(page.locator("#grupo-personal")).toBeVisible();
+    await expect.poll(() => putsNegocio(pedidos).map((p) => p.cuerpo.neg_telefono)).toEqual(["+45 99 99 99 99"]);
+    await page.locator('#cfg-indice [data-grupo="restaurante"]').click();      // ya guardado: no pregunta
+    await expect(cartel(page)).toBeHidden();
+    await expect(page.locator("#grupo-restaurante")).toBeVisible();
+  });
+
+  test("No descarta, sigue y deja lo guardado", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await cartel(page).getByRole("button", { name: "No" }).click();
+    await expect(page.locator("#grupo-personal")).toBeVisible();
+    await page.locator('#cfg-indice [data-grupo="restaurante"]').click();
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    expect(putsNegocio(pedidos)).toEqual([]);
+  });
+
+  test("irse a otra página pregunta; Volver se queda", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.click("#sidebar-home");
+    await expect(cartel(page)).toBeVisible();
+    await cartel(page).getByRole("button", { name: "Volver" }).click();
+    await expect(page).toHaveURL(/configuracion\.html/);
+  });
+
+  test("sin cambios no pregunta (también si se vuelve al valor de antes)", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.click("#r-telefono");
+    await page.click("#corte-hora");
+    await page.fill("#r-telefono", "+45 99");
+    await page.fill("#r-telefono", "+45 11 22 33 44");
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await expect(page.locator("#grupo-personal")).toBeVisible();
+    await expect(cartel(page)).toBeHidden();
+  });
+
+  test("con Tab o un desplegable de otra tarjeta también pregunta", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.focus("#corte-hora");                        // como llegar con Tab
+    await expect(cartel(page)).toBeVisible();
+    await page.keyboard.press("Escape");                     // Esc = Volver
+    await expect(cartel(page)).toBeHidden();
+    await expect(page.locator("#r-telefono")).toBeFocused();
+    await page.locator("#cfg-zona").click();                 // un desplegable de otra tarjeta
+    await expect(cartel(page)).toBeVisible();
+    await cartel(page).getByRole("button", { name: "No" }).click();
+    await expect(page.locator("#cfg-zona")).toBeFocused();   // sigue a donde iba
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+  });
+
+  test("roles: cambiar de rol con cambios usa el mismo cartel", async ({ page }) => {
+    const ROLES = [
+      { id: 1, nombre: "Mozo", descripcion: "", permisos: {}, es_sistema: false, pantalla_default: "dashboard" },
+      { id: 2, nombre: "Cocina", descripcion: "", permisos: {}, es_sistema: false, pantalla_default: "dashboard" },
+    ];
+    await abrir(page, "configuracion.html", { respuestas: { ...CON_TEL, "/roles": ROLES }, hash: "#accesos" });
+    await page.locator(".role-item", { hasText: "Mozo" }).click();
+    await page.fill("#re-nombre", "Mozo de salón");
+    await page.locator(".role-item", { hasText: "Cocina" }).click();
+    await expect(cartel(page)).toBeVisible();
+    await cartel(page).getByRole("button", { name: "Volver" }).click();
+    await expect(page.locator("#re-nombre")).toHaveValue("Mozo de salón");
+  });
+});

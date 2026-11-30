@@ -594,7 +594,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             <a href="#pantallas" data-grupo="pantallas" onclick="mostrarGrupo('pantallas'); return false;"><span class="cfg-ind-ic">🖥️</span><span class="cfg-ind-tx">Pantallas</span></a>
             <a href="#datos" data-grupo="datos" onclick="mostrarGrupo('datos'); return false;"><span class="cfg-ind-ic">🗄️</span><span class="cfg-ind-tx">Datos</span></a>
         </nav>
-        <select id="cfg-indice-movil" onchange="mostrarGrupo(this.value)">
+        <select id="cfg-indice-movil" onchange="cambiarGrupoIndice(this)">
             <option value="restaurante">🏪 El restaurante</option>
             <option value="skat">🧾 Ventas y Skat</option>
             <option value="personal">👥 Personal</option>
@@ -606,7 +606,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     <div id="cfg-grupos">
     <section class="cfg-grupo" id="grupo-restaurante" hidden>
         <h3 class="cfg-grupo-titulo">🏪 <span class="cfg-grupo-nombre">El restaurante</span></h3>
-    <div class="cfg-section" id="sec-restaurante" data-claves="nombre logo telefono navn telefon name phone">
+    <div class="cfg-section" id="sec-restaurante" data-guardar="guardarRestaurante" data-recargar="recargarRestaurante" data-estado="_estadoLogo" data-claves="nombre logo telefono navn telefon name phone">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🏪</span>
             <span class="cfg-section-title">Datos del Restaurante</span>
@@ -647,7 +647,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-cierre" data-claves="zona horaria huso cierre corte turno dia tidszone time zone">
+    <div class="cfg-section" id="sec-cierre" data-guardar="guardarCorteHorario" data-recargar="cargarCorteHorario" data-claves="zona horaria huso cierre corte turno dia tidszone time zone">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🌙</span>
             <span class="cfg-section-title">
@@ -768,7 +768,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             <div id="skat-guia" class="skat-guia">Cargando…</div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-empresa" data-claves="cvr empresa razon social direccion legal contacto virksomhed adresse company address">
+    <div class="cfg-section" id="sec-empresa" data-guardar="guardarLegal" data-recargar="recargarEmpresa" data-claves="cvr empresa razon social direccion legal contacto virksomhed adresse company address">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">📋</span>
             <span class="cfg-section-title">
@@ -910,7 +910,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 </div>
             </div>
             <!-- ── Divisa del sistema ── -->
-            <div id="moneda-block" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
+            <div id="moneda-block" data-guardar="guardarMoneda" data-recargar="cargarSeccionMoneda" data-estado="_estadoTasas" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <span style="font-size:16px;">💱</span>
                     <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Divisa del sistema</span>
@@ -1015,7 +1015,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
 
             <!-- ── Impuestos ── -->
-            <div id="impuestos-block" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
+            <div id="impuestos-block" data-guardar="guardarImpuesto" data-recargar="cargarSeccionImpuestos" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <span style="font-size:16px;">🧾</span>
                     <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Impuestos</span>
@@ -1186,7 +1186,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <button type="button" class="dash-cfg-tab active" id="pdtab-tarjeta" onclick="pagosDigTab('tarjeta')">Pagos con tarjeta</button>
                 <button type="button" class="dash-cfg-tab" id="pdtab-salas" onclick="pagosDigTab('salas')">Salas virtuales de pago</button>
             </div>
-            <div id="pd-tarjeta">
+            <div id="pd-tarjeta" data-guardar="guardarDatafono" data-recargar="cargarDatafono">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
                 Conexión del POS con el <strong>datáfono</strong>. Con un proveedor integrado, al cobrar
                 con tarjeta el importe se manda solo al aparato y el sistema espera el resultado
@@ -1221,7 +1221,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
 
             <!-- Salas virtuales de pago: QR FIJO por sala, para imprimir y dejar en la mesa -->
-            <div id="pd-salas" style="display:none;">
+            <div id="pd-salas" data-guardar="guardarSalas" data-recargar="cargarSalas" style="display:none;">
                 <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
                     Cada sala tiene un <strong>QR fijo</strong> que no cambia nunca: imprimilo una vez y
                     dejalo sobre la mesa. La sala está <strong>vacía</strong> hasta que, en el pago dividido,
@@ -1259,7 +1259,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <tbody id="pl-body"><tr><td colspan="5" class="tasa-empty">Cargando…</td></tr></tbody>
             </table>
             <button class="btn-tasa-edit" id="pl-agregar" style="margin-top:12px;" onclick="plEditar(null)">+ Agregar plataforma</button>
-            <div id="pl-form" style="display:none;margin-top:16px;padding:16px;border:1px solid var(--bd-1, #e5e7eb);border-radius:10px;">
+            <div id="pl-form" data-guardar="plGuardar" data-recargar="plCerrarForm" style="display:none;margin-top:16px;padding:16px;border:1px solid var(--bd-1, #e5e7eb);border-radius:10px;">
                 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
                     <div style="flex:1;min-width:180px;">
                         <label class="cfg-label">Nombre</label>
@@ -1380,7 +1380,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     </section>
     <section class="cfg-grupo" id="grupo-personal" hidden>
         <h3 class="cfg-grupo-titulo">👥 <span class="cfg-grupo-nombre">Personal</span></h3>
-    <div class="cfg-section" id="sec-fichaje" data-claves="fichaje fichar nfc wifi gps ubicacion stempling clock">
+    <div class="cfg-section" id="sec-fichaje" data-guardar="guardarMetodosFichaje" data-recargar="cargarMetodosFichaje" data-claves="fichaje fichar nfc wifi gps ubicacion stempling clock">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🕐</span>
             <span class="cfg-section-title">Cómo ficha el personal</span>
@@ -1478,7 +1478,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-periodo" data-claves="nomina periodo salario sueldo lon payroll">
+    <div class="cfg-section" id="sec-periodo" data-guardar="guardarPeriodoFacturacion" data-recargar="cargarPeriodoFacturacion" data-claves="nomina periodo salario sueldo lon payroll">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">📅</span>
             <span class="cfg-section-title">
@@ -1510,7 +1510,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-cargassoc" data-claves="costos empleador cargas sociales feriepenge pension atp arbejdsgiver">
+    <div class="cfg-section" id="sec-cargassoc" data-guardar="guardarCargasSociales" data-recargar="cargarCargasSociales" data-claves="costos empleador cargas sociales feriepenge pension atp arbejdsgiver">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🏛️</span>
             <span class="cfg-section-title">Costos del empleador</span>
@@ -1536,7 +1536,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-descpersonal" data-claves="descuento personal ticket comida rabat discount">
+    <div class="cfg-section" id="sec-descpersonal" data-guardar="guardarDescuentoPersonal" data-recargar="cargarSeccionDescuentoPersonal" data-claves="descuento personal ticket comida rabat discount">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🎟️</span>
             <span class="cfg-section-title">Descuento personal</span>
@@ -1773,6 +1773,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 <script src="js/api.js"></script>
 <script src="js/registro-actividad.js"></script>
 <script src="js/moneda.js"></script>
+<script src="js/cambios-sin-guardar.js"></script>
 <script>
 requireAuth();
 requirePermiso('acceso_configuracion');
@@ -2157,6 +2158,7 @@ async function plGuardar() {
             : await apiFetch('/plataformas', { method: 'POST', body: JSON.stringify(cuerpo) });
         await cargarPlataformas();
         // Recién creada en automático: queda abierta para copiar la dirección de entrada.
+        CambiosSinGuardar.guardado(document.getElementById('pl-form'));
         if (r && r.modo === 'automatico') plEditar(r.id); else plCerrarForm();
     } catch (e) { alert(_t('No se pudo guardar: {0}', {0: e.message || e})); }
 }
@@ -2313,6 +2315,7 @@ async function guardarSalas() {
         _salas = await apiFetch('/salas-pago', { method: 'PUT', body: JSON.stringify({ cantidad }) });
         pintarSalas();
         est.textContent = '✓ Guardado';
+        CambiosSinGuardar.guardado(est);
         setTimeout(() => { est.textContent = ''; }, 2000);
     } catch (e) {
         est.textContent = (e && e.message) || 'No se pudo guardar';
@@ -2435,6 +2438,7 @@ async function guardarDatafono() {
         _dfConfig = config;
         refrescarGuia();
         document.getElementById('df-estado').textContent = '✓ Guardado';
+        CambiosSinGuardar.guardado(document.getElementById('df-estado'));
         setTimeout(() => { document.getElementById('df-estado').textContent = ''; }, 2500);
     } catch (e) {
         alert('Error al guardar: ' + (e.message || e));
@@ -2489,31 +2493,43 @@ async function guardarCargasSociales() {
         await apiFetch('/config/cargas-sociales', {
             method: 'PUT', body: JSON.stringify({ pct }),
         });
+        CambiosSinGuardar.guardado(document.getElementById('cs-pct'));
         alert('Costos del empleador guardados ✓');
     } catch (e) { alert('Error al guardar: ' + (e.message || e)); }
 }
-// ── Advertencia al navegar con cambios de rol sin guardar ─────
-let _navOkCfg = false;
-document.addEventListener('click', (e) => {
-    if (_navOkCfg) return;
-    if (!_rolTieneCambios()) return;
-    const a   = e.target.closest && e.target.closest('a[href]');
-    const btn = e.target.closest && e.target.closest('[onclick*="logout"], .btn-logout');
-    if (!a && !btn) return;
-    if (a && !btn) {
-        const href = a.getAttribute('href') || '';
-        if (!href || href.startsWith('#') || href.startsWith('javascript')) return;
-    }
-    if (!confirm('Tenés cambios sin guardar en este rol.\n¿Salir sin guardar? Se perderán los cambios.')) {
-        e.preventDefault(); e.stopPropagation();
-        return;
-    }
-    _navOkCfg = true;
-    if (btn) { e.preventDefault(); e.stopPropagation(); logout(true); }   // ya preguntó arriba
-}, true);
-window.addEventListener('beforeunload', (e) => {
-    if (_navOkCfg) return;
-    if (_rolTieneCambios()) { e.preventDefault(); e.returnValue = ''; }
+// ── Cambios sin guardar (2026-11-30, pedido del dueño) ─────────
+// Al tocar otra tarjeta, otro grupo, un enlace o cerrar sesión con algo sin guardar:
+// «Tenés cambios sin guardar. ¿Deseás aplicar los cambios?» Ok / No / Volver.
+// Cada parte que se guarda junta lleva data-guardar / data-recargar (ver js/cambios-sin-guardar.js).
+function _estadoLogo() {
+    return (_logoFilePend ? _logoFilePend.name + ':' + _logoFilePend.size : '') + '|' + (_logoQuitar ? 1 : 0);
+}
+function _estadoTasas() { return JSON.stringify(_tasas); }
+async function recargarRestaurante() {
+    _logoFilePend = null; _logoQuitar = false;
+    const preview = document.getElementById('logo-preview');
+    preview.innerHTML = '🍽️'; delete preview.dataset.logo;
+    document.getElementById('logo-file').value = '';
+    document.getElementById('btn-remove-logo').classList.remove('visible');
+    await cargarDatos();
+}
+async function recargarEmpresa() { await cargarDatos(); await cargarFiscal(); }
+CambiosSinGuardar.iniciar({
+    // El editor de roles lleva su propia cuenta de cambios (_rolTieneCambios).
+    extras: [{
+        el: () => document.getElementById('sec-roles'),
+        sucio: () => _rolTieneCambios(),
+        guardar: async () => { await guardarRol(); return !_rolTieneCambios(); },
+        descartar: () => {
+            _rolSel = _rolOriginal ? JSON.parse(JSON.stringify(_rolOriginal)) : null;
+            renderEditorRol();
+        },
+    }],
+    // «Volver» desde otro grupo: que se vea el grupo donde quedó el cambio.
+    alVolver: (el) => {
+        const g = el && el.closest('.cfg-grupo');
+        if (g && g.hidden) mostrarGrupo(g.id.slice(6));
+    },
 });
 
 // ── Ventas y Skat: país fiscal, guía de 5 pasos, moms danés (2026-11-30) ──────────
@@ -2653,11 +2669,6 @@ function _grupoDelHash() {
 }
 function mostrarGrupo(g) {
     if (!document.getElementById('grupo-' + g) || !_tarjetasVisibles(g).length) g = _primerGrupoVisible();
-    // No dejar cambiar de grupo con cambios de rol sin guardar (sin confirmar antes).
-    if (_grupoActual && g !== _grupoActual && !_descartarCambiosRol()) {
-        document.getElementById('cfg-indice-movil').value = _grupoActual;
-        return;
-    }
     _grupoActual = g;
     document.querySelectorAll('.cfg-grupo').forEach(s => { s.hidden = s.id !== 'grupo-' + g; });
     document.querySelectorAll('#cfg-indice [data-grupo]').forEach(a => a.classList.toggle('activo', a.dataset.grupo === g));
@@ -2708,7 +2719,19 @@ function irATarjeta(id) {
     if (g) mostrarGrupo(g.id.slice(6));
     s.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-window.addEventListener('hashchange', () => mostrarGrupo(_grupoDelHash()));
+// Cambios sin guardar: el índice y los enlaces los frena el cartel (js/cambios-sin-guardar.js);
+// el desplegable del celular y la dirección (#grupo, atrás del navegador) preguntan acá.
+async function cambiarGrupoIndice(sel) {
+    const g = sel.value;
+    if (!(await CambiosSinGuardar.resolver())) { sel.value = _grupoActual; return; }
+    mostrarGrupo(g);
+}
+window.addEventListener('hashchange', async () => {
+    const g = _grupoDelHash();
+    if (g === _grupoActual) return;
+    if (!(await CambiosSinGuardar.resolver())) { history.replaceState(null, '', '#' + _grupoActual); return; }
+    mostrarGrupo(g);
+});
 
 // ── Período de facturación (carga desde API) ─────────────────
 async function cargarPeriodoFacturacion() {
@@ -3251,6 +3274,7 @@ function mostrarOk(id) {
     const el = document.getElementById(id);
     el.classList.add('visible');
     setTimeout(() => el.classList.remove('visible'), 2500);
+    CambiosSinGuardar.guardado(el);   // esa parte quedó guardada (cartel de cambios sin guardar)
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -4142,8 +4166,8 @@ function renderListaRoles() {
     `).join('');
 }
 
-function seleccionarRol(id) {
-    if (!_descartarCambiosRol()) return;   // hay cambios sin guardar → pedir confirmación
+async function seleccionarRol(id) {
+    if (!(await _descartarCambiosRol())) return;   // hay cambios sin guardar → pedir confirmación
     const found = _roles.find(r => r.id === id) || null;
     // Copia editable (no mutar el array _roles directamente) + snapshot del original.
     _rolSel = found ? JSON.parse(JSON.stringify(found)) : null;
@@ -4154,8 +4178,8 @@ function seleccionarRol(id) {
     renderEditorRol();
 }
 
-function nuevoRol() {
-    if (!_descartarCambiosRol()) return;
+async function nuevoRol() {
+    if (!(await _descartarCambiosRol())) return;
     _rolSel = { id: null, nombre: '', descripcion: '', permisos: {}, es_sistema: false, pantalla_default: 'dashboard', area_id: null };
     _rolOriginal = JSON.parse(JSON.stringify(_rolSel));
     _permTab = null;
@@ -4444,11 +4468,9 @@ function _rolTieneCambios() {
     for (const k of keys) { if (!!a[k] !== !!b[k]) return true; }
     return false;
 }
-// Confirmar descartar cambios antes de una acción que perdería el estado.
-function _descartarCambiosRol() {
-    if (!_rolTieneCambios()) return true;
-    return confirm('Tenés cambios sin guardar en este rol.\n¿Descartarlos y continuar?');
-}
+// Antes de una acción que perdería el rol en edición: el cartel de cambios sin guardar
+// (Ok guarda, No descarta, Volver se queda). → true si se puede seguir.
+function _descartarCambiosRol() { return CambiosSinGuardar.resolver(); }
 
 function _leerPermisosRol() {
     // El estado se mantiene en vivo en _rolSel.permisos (los controles lo
@@ -4583,6 +4605,7 @@ async function guardarMetodosFichaje() {
     try {
         await apiFetch("/config/fichaje", { method: "PUT", body: JSON.stringify(body) });
         msg.textContent = "Guardado";
+        CambiosSinGuardar.guardado(msg);
         msg.style.color = "#16a34a";
         setTimeout(() => { msg.textContent = ""; }, 2500);
     } catch (e) {
