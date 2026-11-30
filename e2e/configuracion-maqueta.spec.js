@@ -153,3 +153,30 @@ test.describe("Configuración: Ventas y Skat", () => {
     await expect(page.locator("#imp-efectivo")).toBeEditable();
   });
 });
+
+// ── Tarea 5: buscador de ajustes ─────────────────────────────────────────────────
+test.describe("Configuración: buscador", () => {
+  test("buscar certificado lleva a Ventas y Skat", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: SKAT_OK });
+    await page.fill("#cfg-buscar", "certificado");
+    const primero = page.locator("#cfg-resultados [data-tarjeta]").first();
+    await expect(primero).toBeVisible();
+    await primero.click();
+    await expect(page.locator("#grupo-skat")).toBeVisible();
+    await expect(page.locator("#sec-skat")).toBeInViewport();
+  });
+
+  test("buscar zona encuentra la zona horaria (sin tildes ni mayúsculas)", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: SKAT_OK });
+    await page.fill("#cfg-buscar", "ZONA");
+    await expect(page.locator("#cfg-resultados")).toContainText("Zona horaria y cierre del día");
+    await page.fill("#cfg-buscar", "nomina");
+    await expect(page.locator("#cfg-resultados")).toContainText("Período de nómina");
+  });
+
+  test("buscar sin resultados lo dice", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: SKAT_OK });
+    await page.fill("#cfg-buscar", "xyzzy");
+    await expect(page.locator("#cfg-resultados")).toContainText("Sin resultados");
+  });
+});

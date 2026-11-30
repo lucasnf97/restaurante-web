@@ -73,6 +73,12 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 #cfg-layout { display:grid; grid-template-columns:240px 1fr; gap:24px; align-items:start; }
 #cfg-lado { position:sticky; top:84px; }
 #cfg-indice { display:flex; flex-direction:column; gap:4px; }
+#cfg-buscar { width:100%; padding:9px 12px; margin-bottom:8px; border-radius:10px;
+    border: 1px solid var(--bd-3, #d1d5db); background: var(--sup, #fff); color: var(--tx, #111827); font-size:14px; }
+#cfg-resultados { display:flex; flex-direction:column; gap:2px; margin-bottom:10px; }
+#cfg-resultados a { padding:7px 10px; border-radius:8px; font-size:13px; color: var(--tx-2, #374151); text-decoration:none; }
+#cfg-resultados a:hover, #cfg-resultados a:first-child { background: var(--ac-sf, #eef2ff); color: var(--tx-ac, #4f46e5); }
+#cfg-resultados .cfg-sin { font-size:13px; color: var(--tx-4, #9ca3af); padding:4px 10px; }
 #cfg-indice a {
     display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px;
     color: var(--tx-2, #374151); text-decoration:none; font-size:14px; font-weight:600;
@@ -577,6 +583,9 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
     <div id="cfg-layout">
     <aside id="cfg-lado">
+        <input id="cfg-buscar" type="search" placeholder="Buscar un ajuste…" autocomplete="off"
+               oninput="pintarBusqueda(this.value)" onkeydown="if (event.key === 'Enter') elegirPrimerResultado()">
+        <div id="cfg-resultados"></div>
         <nav id="cfg-indice" aria-label="Grupos de configuración">
             <a href="#restaurante" data-grupo="restaurante" onclick="mostrarGrupo('restaurante'); return false;"><span class="cfg-ind-ic">🏪</span><span class="cfg-ind-tx">El restaurante</span></a>
             <a href="#skat" data-grupo="skat" onclick="mostrarGrupo('skat'); return false;"><span class="cfg-ind-ic">🧾</span><span class="cfg-ind-tx">Ventas y Skat</span></a>
@@ -597,7 +606,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     <div id="cfg-grupos">
     <section class="cfg-grupo" id="grupo-restaurante" hidden>
         <h3 class="cfg-grupo-titulo">🏪 <span class="cfg-grupo-nombre">El restaurante</span></h3>
-    <div class="cfg-section" id="sec-restaurante">
+    <div class="cfg-section" id="sec-restaurante" data-claves="nombre logo telefono navn telefon name phone">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🏪</span>
             <span class="cfg-section-title">Datos del Restaurante</span>
@@ -638,7 +647,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-cierre">
+    <div class="cfg-section" id="sec-cierre" data-claves="zona horaria huso cierre corte turno dia tidszone time zone">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🌙</span>
             <span class="cfg-section-title">
@@ -749,7 +758,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     <section class="cfg-grupo" id="grupo-skat" hidden>
         <h3 class="cfg-grupo-titulo">🧾 <span class="cfg-grupo-nombre">Ventas y Skat</span></h3>
     <!-- Guía de puesta en marcha (sólo con país fiscal Dinamarca): 5 pasos con su estado -->
-    <div class="cfg-section" id="sec-guia" style="display:none;">
+    <div class="cfg-section" id="sec-guia" data-claves="skat puesta en marcha guia pasos oficial" style="display:none;">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">✅</span>
             <span class="cfg-section-title">Puesta en marcha del registro de ventas</span>
@@ -759,7 +768,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             <div id="skat-guia" class="skat-guia">Cargando…</div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-empresa">
+    <div class="cfg-section" id="sec-empresa" data-claves="cvr empresa razon social direccion legal contacto virksomhed adresse company address">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">📋</span>
             <span class="cfg-section-title">
@@ -883,7 +892,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-moms">
+    <div class="cfg-section" id="sec-moms" data-claves="moms iva impuesto moneda divisa dkk tasa cambio valuta afgift vat currency tax">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🧾</span>
             <span class="cfg-section-title">
@@ -1147,7 +1156,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-puestos">
+    <div class="cfg-section" id="sec-puestos" data-claves="puesto terminal caja register kasse">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🖥️</span>
             <span class="cfg-section-title">Puestos de venta</span>
@@ -1167,7 +1176,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </table>
         </div>
     </div>
-    <div class="cfg-section" id="sec-datafono">
+    <div class="cfg-section" id="sec-datafono" data-claves="datafono tarjeta pago flatpay qr salas kort betaling card payment terminal">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">💳</span>
             <span class="cfg-section-title">Pagos digitales</span>
@@ -1231,7 +1240,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-plataformas">
+    <div class="cfg-section" id="sec-plataformas" data-claves="wolt just eat reparto plataforma delivery">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🛵</span>
             <span class="cfg-section-title">Plataformas de reparto</span>
@@ -1287,7 +1296,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-skat">
+    <div class="cfg-section" id="sec-skat" data-claves="skat saft certificado oces firma registro informe z x verificar certifikat">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🧾</span>
             <span class="cfg-section-title">Registro de ventas (Skat)</span>
@@ -1371,7 +1380,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     </section>
     <section class="cfg-grupo" id="grupo-personal" hidden>
         <h3 class="cfg-grupo-titulo">👥 <span class="cfg-grupo-nombre">Personal</span></h3>
-    <div class="cfg-section" id="sec-fichaje">
+    <div class="cfg-section" id="sec-fichaje" data-claves="fichaje fichar nfc wifi gps ubicacion stempling clock">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🕐</span>
             <span class="cfg-section-title">Cómo ficha el personal</span>
@@ -1469,7 +1478,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-periodo">
+    <div class="cfg-section" id="sec-periodo" data-claves="nomina periodo salario sueldo lon payroll">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">📅</span>
             <span class="cfg-section-title">
@@ -1501,7 +1510,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-cargassoc">
+    <div class="cfg-section" id="sec-cargassoc" data-claves="costos empleador cargas sociales feriepenge pension atp arbejdsgiver">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🏛️</span>
             <span class="cfg-section-title">Cargas sociales / seguros</span>
@@ -1527,7 +1536,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-descpersonal">
+    <div class="cfg-section" id="sec-descpersonal" data-claves="descuento personal ticket comida rabat discount">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🎟️</span>
             <span class="cfg-section-title">Descuento personal</span>
@@ -1594,7 +1603,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     </section>
     <section class="cfg-grupo" id="grupo-accesos" hidden>
         <h3 class="cfg-grupo-titulo">🔐 <span class="cfg-grupo-nombre">Accesos</span></h3>
-    <div class="cfg-section" id="sec-roles">
+    <div class="cfg-section" id="sec-roles" data-claves="roles permisos rol rettigheder permissions">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🎭</span>
             <span class="cfg-section-title">Roles y Permisos</span>
@@ -1619,7 +1628,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    <div class="cfg-section" id="sec-edicion">
+    <div class="cfg-section" id="sec-edicion" data-claves="modo edicion">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🔐</span>
             <span class="cfg-section-title">
@@ -1652,7 +1661,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-    <div class="cfg-section" id="sec-actividad" style="display:none;">
+    <div class="cfg-section" id="sec-actividad" data-claves="registro actividad auditoria log" style="display:none;">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">📜</span>
             <span class="cfg-section-title">Registro de actividad</span>
@@ -1665,7 +1674,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     </section>
     <section class="cfg-grupo" id="grupo-pantallas" hidden>
         <h3 class="cfg-grupo-titulo">🖥️ <span class="cfg-grupo-nombre">Pantallas</span></h3>
-    <div class="cfg-section" id="sec-dashboard">
+    <div class="cfg-section" id="sec-dashboard" data-claves="dashboard panel inicio plantilla widget">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">⚙️</span>
             <span class="cfg-section-title">Dashboard</span>
@@ -1685,7 +1694,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     </section>
     <section class="cfg-grupo" id="grupo-datos" hidden>
         <h3 class="cfg-grupo-titulo">🗄️ <span class="cfg-grupo-nombre">Datos</span></h3>
-    <div class="cfg-section" id="sec-bbdd" style="display:none;">
+    <div class="cfg-section" id="sec-bbdd" data-claves="base datos backup copia restaurar database" style="display:none;">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🗄️</span>
             <span class="cfg-section-title">
@@ -2656,6 +2665,41 @@ function mostrarGrupo(g) {
     if (location.hash !== '#' + g) history.replaceState(null, '', '#' + g);
     _tarjetasVisibles(g).forEach(s => _cargarSeccionLazy(s.id.slice(4)));
 }
+// ── Buscador (2026-11-30): por título de tarjeta y sus palabras clave (es/en/da) ──
+function _norm(t) {
+    return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function buscarAjuste(texto) {
+    const q = _norm(texto).trim();
+    if (!q) return [];
+    const palabras = q.split(/\s+/);
+    const out = [];
+    document.querySelectorAll('.cfg-grupo > .cfg-section').forEach(s => {
+        if (s.style.display === 'none') return;
+        const titulo = (s.querySelector('.cfg-section-title')?.childNodes[0]?.textContent || '').trim();
+        const heno = _norm(titulo + ' ' + (s.dataset.claves || ''));
+        if (palabras.every(p => heno.includes(p))) {
+            const g = s.closest('.cfg-grupo');
+            out.push({ grupo: g.id.slice(6), tarjeta: s.id.slice(4), titulo,
+                       grupoNombre: g.querySelector('.cfg-grupo-nombre')?.textContent || '' });
+        }
+    });
+    return out;
+}
+function pintarBusqueda(texto) {
+    const box = document.getElementById('cfg-resultados');
+    const res = buscarAjuste(texto);
+    if (!String(texto || '').trim()) { box.innerHTML = ''; return; }
+    box.innerHTML = res.length
+        ? res.map(r => `<a href="#${r.grupo}" data-tarjeta="${r.tarjeta}"
+                         onclick="irATarjeta('${r.tarjeta}'); return false;">${esc(r.grupoNombre)} › ${esc(r.titulo)}</a>`).join('')
+        : `<div class="cfg-sin">${esc(_t('Sin resultados'))}</div>`;
+}
+function elegirPrimerResultado() {
+    const a = document.querySelector('#cfg-resultados [data-tarjeta]');
+    if (a) irATarjeta(a.dataset.tarjeta);
+}
+
 // Lleva a una tarjeta: muestra su grupo y la trae a la vista.
 function irATarjeta(id) {
     const s = document.getElementById('sec-' + id);

@@ -13,6 +13,8 @@ I18N.agregar({
     "Grupos de configuración": ["Settings groups", "Indstillingsgrupper"],
     // Guía de Skat y moms danés (2026-11-30)
     "Ventas e impuestos": ["Sales and taxes", "Salg og afgifter"],
+    "Buscar un ajuste…": ["Search a setting…", "Søg efter en indstilling…"],
+    "Sin resultados": ["No results", "Ingen resultater"],
     "Puesta en marcha del registro de ventas": ["Setting up the sales register", "Opsætning af salgsregistreringen"],
     "Lo que hace falta para vender con el registro de Skat. Tocá un paso para ir a completarlo.": ["What you need to sell with the Skat register. Tap a step to complete it.", "Det, der skal til for at sælge med Skat-registreringen. Tryk på et trin for at udfylde det."],
     "Poner 25 % y DKK": ["Set 25 % and DKK", "Sæt 25 % og DKK"],
