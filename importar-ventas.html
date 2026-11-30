@@ -81,10 +81,10 @@ tr.nuevo { background: var(--ok-sf-2, #f0fdf4); }
              ondragleave="this.classList.remove('drag-over')"
              ondrop="handleDrop(event)">
             📎 Arrastrá acá tus archivos (CSV, PDF, fotos) o hacé clic para elegirlos<br>
-            <span class="hint">Históricos de facturación o ventas, planillas de fichajes, la carta (incluso una foto), listados de clientes… hasta 10 archivos, 15 MB c/u.</span>
+            <span class="hint">Históricos de facturación o ventas, hojas de cálculo de fichajes, la carta (incluso una foto), listados de clientes… hasta 10 archivos, 15 MB c/u.</span>
         </div>
         <!-- Transparencia + minimización (hardening caso 13): a quién va el archivo. -->
-        <div class="hint" style="margin-top:8px;">🔒 Los archivos se leen con Google Gemini, fuera de la UE. Subí sólo lo necesario: si una planilla trae datos personales que no hacen falta (correos, teléfonos, documentos), borralos antes.</div>
+        <div class="hint" style="margin-top:8px;">🔒 Los archivos se leen con Google Gemini, fuera de la UE. Subí sólo lo necesario: si una hoja de cálculo trae datos personales que no hacen falta (correos, teléfonos, documentos), borralos antes.</div>
         <input type="file" id="file-input" multiple style="display:none;"
                accept=".csv,text/csv,text/plain,application/pdf,image/*"
                onchange="agregarArchivos(this.files)">
@@ -201,7 +201,7 @@ tr.nuevo { background: var(--ok-sf-2, #f0fdf4); }
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px;">
                 <div class="fgroup"><label>Nombre</label><input type="text" id="nu-nombre" autocomplete="off"></div>
                 <div class="fgroup"><label>Apellido</label><input type="text" id="nu-apellido" autocomplete="off"></div>
-                <div class="fgroup"><label>DNI</label><input type="text" id="nu-dni" autocomplete="off"></div>
+                <div class="fgroup"><label>CPR-nummer</label><input type="text" id="nu-dni" autocomplete="off" placeholder="DDMMÅÅ-XXXX"></div>
                 <div class="fgroup"><label>Teléfono</label><input type="text" id="nu-telefono" autocomplete="off"></div>
             </div>
             <div class="fgroup"><label>Correo *</label><input type="email" id="nu-email" autocomplete="off" placeholder="Único en el sistema — permite loguear por correo"></div>
@@ -872,7 +872,7 @@ async function analizar(){
         } else {
             _filas = data.filas||[];
             badge.textContent='ventas por producto'; badge.className='badge ok';
-            document.getElementById('mapeo').innerHTML=`Mapeo → Nombre: <b>${esc(lbl('nombre'))}</b> · Cantidad: <b>${esc(lbl('cantidad'))}</b> · Importe: <b>${esc(lbl('importe'))}</b> · IVA%: <b>${esc(lbl('iva_pct'))}</b>`;
+            document.getElementById('mapeo').innerHTML=`Mapeo → Nombre: <b>${esc(lbl('nombre'))}</b> · Cantidad: <b>${esc(lbl('cantidad'))}</b> · Importe: <b>${esc(lbl('importe'))}</b> · Moms%: <b>${esc(lbl('iva_pct'))}</b>`;
             document.getElementById('prev-hint').innerHTML='Destildá filas que no quieras. Podés editar nombre, categoría, cantidad, importe y precio.';
             renderFilas(); document.getElementById('chk-all').checked=true;
             document.getElementById('prev-prod').style.display='';
@@ -1081,7 +1081,7 @@ async function verImport(id){
         } else {
             const ls=d.lineas||[];
             document.getElementById('det-resumen').textContent=`${ls.length} líneas · período ${per} · total ${c.total_importe!=null?Number(c.total_importe).toFixed(2):'—'}${apb}`;
-            head.innerHTML='<tr><th>Producto (origen)</th><th>Categoría</th><th>Producto en sistema</th><th style="text-align:right;">Cantidad</th><th style="text-align:right;">Importe</th><th style="text-align:right;">IVA%</th></tr>';
+            head.innerHTML='<tr><th>Producto (origen)</th><th>Categoría</th><th>Producto en sistema</th><th style="text-align:right;">Cantidad</th><th style="text-align:right;">Importe</th><th style="text-align:right;">Moms%</th></tr>';
             tb.innerHTML = ls.length ? ls.map(l=>`<tr>
                 <td><strong>${esc(l.nombre_origen)}</strong></td>
                 <td>${esc(l.categoria_origen||'—')}</td>

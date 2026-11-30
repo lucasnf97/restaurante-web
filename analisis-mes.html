@@ -878,7 +878,7 @@ function renderBillingCards(d) {
             cls:"ventas", icon:"💰", label:"Ventas del mes",
             value: fmt(vn),
             extraCls: vn >= 0 ? "" : "negativo",
-            sub: _t(d.ventas_neto != null ? `${fmt(d.ventas)} con impuesto · sin IVA arriba` : "Suma de cierres de caja")
+            sub: _t(d.ventas_neto != null ? `${fmt(d.ventas)} con moms · sin moms arriba` : "Suma de cierres de caja")
                  + ((d.refunds || 0) > 0 ? _t(` · refunds ${fmt(d.refunds)}`) : "")
         },
         {
@@ -886,7 +886,7 @@ function renderBillingCards(d) {
             value: fmt(salariosTotal),
             extraCls: aprobado ? (salariosTotal > 0 ? "negativo" : "") : "estimado",
             sub: (d.cargas_sociales != null
-                    ? `Sueldos + cargas sociales${aprobado ? "" : " — fichajes sin aprobar"}`
+                    ? `Sueldos + costos del empleador${aprobado ? "" : " — fichajes sin aprobar"}`
                     : "Sueldos del mes (horas fichadas)"),
             pct: pctVentas(salariosTotal)
         },
@@ -1098,11 +1098,11 @@ async function cargarDetalle(tipo) {
                 // Resumen arriba: sin IVA / impuesto / refunds. Los descuentos van en su sección.
                 const resumen = `
                     <div class="balance-formula" style="margin-bottom:14px;">
-                        <div class="bal-row"><span class="bal-label">💰 Ventas netas (sin IVA)</span>
+                        <div class="bal-row"><span class="bal-label">💰 Ventas netas (sin moms)</span>
                             <span class="bal-val verde">${fmt(vn)}</span></div>
                         <div class="bal-row"><span class="bal-label">🧾 Con impuesto</span>
                             <span class="bal-val">${fmt(d0.ventas || 0)}</span></div>
-                        <div class="bal-row"><span class="bal-label">🏛️ Impuesto (IVA)</span>
+                        <div class="bal-row"><span class="bal-label">🏛️ Moms (impuesto)</span>
                             <span class="bal-val">${fmt(d0.impuesto_ventas || 0)}</span></div>
                         ${(d0.ventas_importadas || 0) > 0 ? `
                         <div class="bal-row"><span class="bal-label">📥 De ventas importadas (con imp.)</span>
@@ -1392,7 +1392,7 @@ async function cargarDetalle(tipo) {
                 body.innerHTML = `
                     <div class="balance-formula">
                         <div class="bal-row">
-                            <span class="bal-label">💰 Ventas del mes (neto, sin IVA)</span>
+                            <span class="bal-label">💰 Ventas del mes (neto, sin moms)</span>
                             <span class="bal-val verde">+ ${fmt(vn)}</span>
                         </div>
                         <div class="bal-op">−</div>

@@ -1074,14 +1074,14 @@ function buildRow(u) {
                     ${canEdit ? `<button class="btn-edit" onclick="focusSueldo(${u.id})" title="Editar">✏️</button>` : ''}
                 </div>
                 <div class="sueldo-wrap" style="margin-top:3px;"
-                     title="Cargas sociales/seguros de este empleado (% patronal). Vacío = usa el % global de Configuración${u.cargas_pct != null ? ` (hoy aplica ${u.cargas_pct}%)` : ''}.">
+                     title="Costos del empleador de este empleado (% patronal: feriepenge, pensión, ATP…). Vacío = usa el % global de Configuración${u.cargas_pct != null ? ` (hoy aplica ${u.cargas_pct}%)` : ''}.">
                     <input class="sueldo-inp" id="cg-${u.id}" type="number" min="0" step="0.01"
                            style="width:56px;font-size:11px;padding:2px 6px;"
                            placeholder="${u.cargas_pct != null && u.cargas_pct_propio == null ? u.cargas_pct : '%'}"
                            value="${u.cargas_pct_propio != null ? u.cargas_pct_propio : ''}"
                            ${canEdit ? '' : 'readonly'}
                            onchange="guardarCargas(${u.id})">
-                    <span style="font-size:10px;color: var(--tx-4, #9ca3af);">% cargas</span>
+                    <span style="font-size:10px;color: var(--tx-4, #9ca3af);">% empleador</span>
                 </div>
             </td>
             <td>${fmtH(u.horas_asignadas)}</td>
@@ -1375,7 +1375,7 @@ async function guardarCargas(uid) {
             sueldo_hora: u0 ? u0.sueldo_hora : parseFloat(document.getElementById(`si-${uid}`)?.value || 0),
             cargas_sociales_pct: val,
         });
-        toast(val === null ? 'Cargas: usa el % global ✓' : `Cargas sociales ${val}% ✓`);
+        toast(val === null ? 'Costos del empleador: usa el % global ✓' : `Costos del empleador ${val}% ✓`);
         cargar();   // re-fetch: el % efectivo lo calcula el server
     } catch(e) {
         toast('Error al guardar: ' + (e.message || e), true);

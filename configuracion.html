@@ -1056,7 +1056,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                         <div class="cfg-field">
                             <label class="cfg-label">Nombre del impuesto</label>
                             <input class="cfg-input" type="text" id="imp-nombre"
-                                   placeholder="Ej: IVA, VAT, MOMS, GST…"
+                                   placeholder="Ej: Moms, VAT, GST…"
                                    style="text-transform:uppercase;">
                         </div>
                         <div class="cfg-field">
@@ -1129,7 +1129,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                                 </div>
                             </div>
                             <div class="cfg-field" style="grid-column:1/-1;margin-top:4px;">
-                                <label class="cfg-label">Beneficiario del IVA reducido del Take Away</label>
+                                <label class="cfg-label">Beneficiario del impuesto reducido del Take Away</label>
                                 <input type="hidden" id="takeaway-modo" value="beneficio_restaurante">
                                 <div class="tam-toggle" onclick="tamAlternar()" title="Elegir quién se queda con la diferencia impositiva del para llevar">
                                     <span class="tam-lbl" id="tam-lbl-rest">Restaurante</span>
@@ -1138,7 +1138,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                                 </div>
                                 <div style="font-size:11px;color: var(--tx-4, #9ca3af);margin-top:6px;line-height:1.5;">
                                     <b>Restaurante:</b> el cliente paga el precio de lista completo y la diferencia impositiva queda como mayor ganancia.<br>
-                                    <b>Cliente:</b> el precio de llevar baja según la relación entre el IVA de salón y el de take away (ej. lista 100 con salón 25% y llevar 15% → se cobra 92).
+                                    <b>Cliente:</b> el precio de llevar baja según la relación entre el impuesto de salón y el de take away (ej. lista 100 con salón 25% y llevar 15% → se cobra 92).
                                 </div>
                             </div>
                         </div>
@@ -1513,18 +1513,18 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     <div class="cfg-section" id="sec-cargassoc" data-claves="costos empleador cargas sociales feriepenge pension atp arbejdsgiver">
         <div class="cfg-section-head">
             <span class="cfg-section-icon">🏛️</span>
-            <span class="cfg-section-title">Cargas sociales / seguros</span>
+            <span class="cfg-section-title">Costos del empleador</span>
         </div>
         <div class="cfg-section-body">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
                 Porcentaje <strong>patronal</strong> que se suma al costo de salarios del balance mensual
-                (cargas sociales, seguros, aportes del empleador). Se aplica sobre el salario bruto de
+                (feriepenge, pensión, ATP, barsel, seguros). Se aplica sobre el salario bruto de
                 cada empleado. Un empleado puede tener su propio % en <strong>Salarios</strong>
-                (columna "% cargas"); si no, usa este global.
+                (columna "% empleador"); si no, usa este global.
             </p>
             <div class="cfg-grid" style="margin-top:18px;">
                 <div class="cfg-field">
-                    <label class="cfg-label">% global de cargas sociales</label>
+                    <label class="cfg-label">% global de costos del empleador</label>
                     <div style="display:flex;align-items:center;gap:8px;">
                         <input class="cfg-input" type="number" id="cs-pct" min="0" step="0.01"
                                placeholder="Ej: 31.42" style="max-width:140px;">
@@ -2489,7 +2489,7 @@ async function guardarCargasSociales() {
         await apiFetch('/config/cargas-sociales', {
             method: 'PUT', body: JSON.stringify({ pct }),
         });
-        alert('Cargas sociales guardadas ✓');
+        alert('Costos del empleador guardados ✓');
     } catch (e) { alert('Error al guardar: ' + (e.message || e)); }
 }
 // ── Advertencia al navegar con cambios de rol sin guardar ─────

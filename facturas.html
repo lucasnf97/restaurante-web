@@ -263,7 +263,7 @@
             <table>
                 <thead><tr>
                     <th>Proveedor / Fecha</th><th>Usuario</th>
-                    <th style="text-align:right;">Sin IVA</th><th style="text-align:right;">Con IVA</th>
+                    <th style="text-align:right;">Sin moms</th><th style="text-align:right;">Con moms</th>
                     <th>Doc.</th><th>Acciones</th>
                 </tr></thead>
                 <tbody id="tbody-facturas"><tr><td colspan="6" class="empty">Cargando...</td></tr></tbody>
@@ -295,7 +295,7 @@
         </div>
         <div class="tabla-wrapper">
             <table>
-                <thead><tr><th>Nombre</th><th>CUIT</th><th>Teléfono</th><th>Email</th><th>Acciones</th></tr></thead>
+                <thead><tr><th>Nombre</th><th>CVR / nº de moms</th><th>Teléfono</th><th>Email</th><th>Acciones</th></tr></thead>
                 <tbody id="tbody-proveedores"><tr><td colspan="5" class="empty">Cargando...</td></tr></tbody>
             </table>
         </div>
@@ -333,7 +333,7 @@
             <div style="font-size:13px;font-weight:700;color: var(--ok-tx-3, #166534);margin-bottom:10px;">🏢 Proveedor</div>
             <div class="form-row">
                 <div class="form-group" style="margin:0;"><label>Nombre *</label><input type="text" id="conf-prov-nombre" placeholder="Nombre del proveedor"></div>
-                <div class="form-group" style="margin:0;"><label>CUIT</label><input type="text" id="conf-prov-cuit" placeholder="30-12345678-9"></div>
+                <div class="form-group" style="margin:0;"><label>CVR / nº de moms</label><input type="text" id="conf-prov-cuit" placeholder="12345678"></div>
             </div>
             <div style="margin-top:10px;">
                 <select id="conf-prov-existente" onchange="seleccionarProveedorExistente()" style="padding:7px 12px;border: 1.5px solid var(--bd-2, #e0e0e0);border-radius:8px;font-size:13px;outline:none;width:100%;">
@@ -565,7 +565,7 @@
     <div class="modal">
         <h3 id="prov-titulo">Nuevo proveedor</h3>
         <div class="form-group"><label>Nombre *</label><input type="text" id="prov-nombre" placeholder="Ej: Distribuidora del Sur"></div>
-        <div class="form-group"><label>CUIT *</label><input type="text" id="prov-cuit" placeholder="Ej: 30-12345678-9"></div>
+        <div class="form-group"><label>CVR / nº de moms *</label><input type="text" id="prov-cuit" placeholder="Ej: 12345678"></div>
         <div class="form-row">
             <div class="form-group"><label>Teléfono</label><input type="text" id="prov-tel" placeholder="Opcional"></div>
             <div class="form-group"><label>Email</label><input type="email" id="prov-email" placeholder="Opcional"></div>
@@ -1731,7 +1731,7 @@ function _autoMatchProveedor() {
         _provWarn(`✔ Coincide con el proveedor registrado <b>${esc(m.prov.nombre)}</b>${m.tipo === 'nombre' ? ' (por nombre)' : ''} — se usará ese.`);
     } else if (m.tipo === 'ambiguo') {
         sel.value = '';
-        _provWarn(`⚠ <b>${esc(nombre)}</b> coincide con <b>${m.candidatos.length} proveedores registrados</b> y el CUIT no permite desempatar.<br>` +
+        _provWarn(`⚠ <b>${esc(nombre)}</b> coincide con <b>${m.candidatos.length} proveedores registrados</b> y el CVR no permite desempatar.<br>` +
             `Elegí en el desplegable a cuál pertenece esta factura — o <b>➕ Crear proveedor nuevo</b> si no es ninguno.`, true);
     } else {
         _provWarn(null);
@@ -1768,7 +1768,7 @@ async function _resolverProveedorId(provNombre, provCuit) {
 function seleccionarProveedorExistente() {
     const sel = document.getElementById("conf-prov-existente");
     if (sel.value === '__nuevo__') {
-        _provWarn('➕ Se creará un proveedor nuevo con el nombre y CUIT de arriba.');
+        _provWarn('➕ Se creará un proveedor nuevo con el nombre y CVR de arriba.');
         return;
     }
     const opt = sel.options[sel.selectedIndex];
@@ -2057,7 +2057,7 @@ async function confirmarFactura() {
         const _m0 = _matchProveedor(provNombre, provCuit);
         if (_m0.tipo === 'ambiguo') {
             _autoMatchProveedor();
-            alert(`⚠ "${provNombre}" coincide con ${_m0.candidatos.length} proveedores registrados y el CUIT no permite desempatar.\n\n` +
+            alert(`⚠ "${provNombre}" coincide con ${_m0.candidatos.length} proveedores registrados y el CVR no permite desempatar.\n\n` +
                   `Elegí en el desplegable a cuál pertenece esta factura, o "➕ Crear proveedor nuevo" si no es ninguno.`);
             return;
         }
@@ -2169,7 +2169,7 @@ async function confirmarFactura() {
         const _provRes = await _resolverProveedorId(provNombre, provCuit);
         if (_provRes.ambiguo) {
             _autoMatchProveedor();
-            alert(`⚠ "${provNombre}" coincide con ${_provRes.ambiguo.length} proveedores registrados y el CUIT no permite desempatar.\n\n` +
+            alert(`⚠ "${provNombre}" coincide con ${_provRes.ambiguo.length} proveedores registrados y el CVR no permite desempatar.\n\n` +
                   `Elegí en el desplegable a cuál pertenece esta factura, o "➕ Crear proveedor nuevo" si no es ninguno.`);
             return;
         }
