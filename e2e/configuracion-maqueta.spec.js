@@ -207,6 +207,9 @@ test.describe("Configuración: los avisos llevan al lugar", () => {
         const resto = m[1].trim();
         if (!GRUPOS.some((g) => resto.startsWith(g))) malos.push(`${path.relative(raiz, f)}: ${m[0]}`);
       }
+      for (const m of s.matchAll(/Configuración (legal|de negocio|del negocio)[^.\n]{0,30}/g)) {
+        malos.push(`${path.relative(raiz, f)}: ${m[0]}`);                 // nombres viejos de tarjetas
+      }
       if (/configuracion\.html#(dashboard|roles|corte|legal|impuestos|facturacion)\b/.test(s)) {
         malos.push(`${path.relative(raiz, f)}: ancla vieja`);
       }
@@ -349,5 +352,128 @@ test.describe("Configuración: cambios sin guardar", () => {
       .map((p) => p.cuerpo.nombre)).toEqual(["Mozo de salón"]);
     await expect(page.locator("#re-nombre")).toHaveValue("Cocina");
     await expect(cartel(page)).toBeHidden();
+  });
+});
+
+// ── Hallazgos de la revisión independiente (2026-11-30) ─────────────────────────────
+test.describe("Configuración: cartel de cambios sin guardar (casos de la revisión)", () => {
+  const PLAT = { ...CON_TEL, "/plataformas": [], "/plataformas/conexiones": [] };
+
+  test("Cancelar una plataforma nueva no deja cambios pendientes", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: PLAT, hash: "#skat" });
+    await page.click("#pl-agregar");
+    await page.fill("#pl-nombre", "Wolt");
+    await page.locator("#pl-form button", { hasText: "Cancelar" }).click();
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await expect(page.locator("#grupo-personal")).toBeVisible();
+    await expect(cartel(page)).toBeHidden();
+    expect(pedidos.filter((p) => p.metodo === "POST" && p.ruta === "/plataformas")).toEqual([]);
+  });
+
+  test("cerrar «+ Agregar tasa» sin agregar no deja cambios pendientes", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL, hash: "#skat" });
+    await page.locator("#moneda-block button", { hasText: "+ Agregar tasa" }).click();
+    await page.fill("#ta-tasa", "0.13");
+    await page.locator("#tasa-add-row .btn-tasa-cancel").click();
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await expect(page.locator("#grupo-personal")).toBeVisible();
+    await expect(cartel(page)).toBeHidden();
+  });
+
+  test("lo que tocaste en otra tarjeta al aparecer el cartel queda vigilado", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.locator("label.toggle-row", { hasText: "Cerrar fichajes activos" }).click();
+    await cartel(page).getByRole("button", { name: "Ok" }).click();
+    await expect(page.locator("#corte-cierra-fichajes")).toBeChecked();
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await expect(cartel(page)).toBeVisible();                     // pregunta por el interruptor
+    await expect(cartel(page)).toContainText("Zona horaria y cierre del día");
+  });
+
+  test("cerrar sesión con cambios: un solo cartel, y No sale sin otra pregunta", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.click("#sidebar-toggle");                          // el botón vive en el menú
+    await page.locator("#sidebar-panel .btn-logout").click();
+    await expect(cartel(page)).toBeVisible();
+    await cartel(page).getByRole("button", { name: "No" }).click();
+    await expect(page).toHaveURL(/index\.html/);
+  });
+
+  test("guardado lento: el cartel espera «Guardando…» y no guarda dos veces", async ({ page }) => {
+    let n = 0;
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await page.route(/\/config\/negocio$/, async (r) => {
+      n++; await new Promise((res) => setTimeout(res, 1500));
+      return r.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.locator('#cfg-indice [data-grupo="personal"]').click();
+    await cartel(page).getByRole("button", { name: "Ok" }).click();
+    await expect(cartel(page)).toContainText("Guardando");
+    await page.mouse.click(5, 5);                                 // impaciente: otro clic
+    await expect(page.locator("#grupo-personal")).toBeVisible({ timeout: 6000 });
+    await expect(cartel(page)).toBeHidden();
+    expect(n).toBe(1);
+  });
+
+  test("Enter en el buscador también pregunta, y el cartel dice qué parte", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.fill("#r-telefono", "+45 99 99 99 99");
+    await page.fill("#cfg-buscar", "nomina");
+    await page.press("#cfg-buscar", "Enter");
+    await expect(cartel(page)).toBeVisible();
+    await expect(cartel(page)).toContainText("Datos del Restaurante");
+    await page.waitForTimeout(300);                                // el mismo Enter no elige nada
+    await expect(cartel(page)).toBeVisible();
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 99 99 99 99");
+  });
+});
+
+test.describe("Configuración: otros hallazgos de la revisión", () => {
+  test("guía: un local oficial sin iniciar el registro tiene el último paso en falta", async ({ page }) => {
+    const diario = { identidad_completa: true, activo: false, es_demo: false, habilitado: true, clave_maestra: true,
+                     puede_iniciar: true, certificado: { vencido: false, cvr: "12345678", vence: "2027-12-31", dias: 390 } };
+    await abrir(page, "configuracion.html", { hash: "#skat", respuestas: { ...DK, "/fiscal/diario": diario,
+      "/datafono/config": { proveedor: "flatpay" }, "/puestos": [{ id: 1, baja_en: null }] } });
+    const paso = page.locator('#skat-guia [data-paso="certificado"]');
+    await expect(paso).toHaveAttribute("data-estado", "falta");
+    await expect(paso).toContainText("Falta iniciar el registro de ventas");
+  });
+
+  test("otro país: el nombre del impuesto se carga y se guarda (y la hora de corte 0 se respeta)", async ({ page }) => {
+    const sis = { ...CONFIG_DK.sistema, legal_pais: "ES", impuesto_nombre: "IVA", impuesto_pct: 21,
+                  moneda_codigo: "EUR", hora_corte_turno: 0 };
+    const fiscal = { ...CONFIG_DK.fiscal, pais: "ES", aplica_dk: false };
+    const { pedidos } = await abrir(page, "configuracion.html",
+      { respuestas: { ...DK, "/config/sistema": sis, "/config/fiscal": fiscal }, hash: "#skat" });
+    await expect(page.locator("#imp-nombre")).toHaveValue("IVA");
+    await page.fill("#imp-nombre", "VAT");
+    await page.locator("#impuestos-block .btn-save").click();
+    await expect.poll(() => pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/config/sistema")
+      .map((p) => [p.cuerpo.impuesto_nombre, p.cuerpo.hora_corte_turno])).toEqual([["VAT", 0]]);
+  });
+
+  test("guardar el período de nómina no pasa la hora de corte de 0 a 6", async ({ page }) => {
+    const sis = { ...CONFIG_DK.sistema, hora_corte_turno: 0 };
+    const { pedidos } = await abrir(page, "configuracion.html",
+      { respuestas: { ...DK, "/config/sistema": sis }, hash: "#personal" });
+    await page.fill("#fact-dia", "5");
+    await page.locator("#sec-periodo .btn-save").click();
+    await expect.poll(() => pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/config/sistema")
+      .map((p) => p.cuerpo.hora_corte_turno)).toEqual([0]);
+  });
+
+  test("celular: Ventas y Skat sin desborde horizontal", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await abrir(page, "configuracion.html", { respuestas: SKAT_OK, hash: "#skat" });
+    await page.waitForTimeout(400);
+    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+    expect(m.sw).toBeLessThanOrEqual(m.iw);
   });
 });

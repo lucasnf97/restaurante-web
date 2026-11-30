@@ -55,6 +55,9 @@ function rangoBase(lineas) {
 }
 
 function corpus() {
+  // Sin el código de la API al lado, las claves que sólo traducen mensajes de la API parecerían
+  // sin uso (y --borrar las borraría): mejor no correr.
+  if (!fs.existsSync(API)) throw new Error(`No encuentro la API en ${API}: hace falta para saber qué se usa.`);
   let c = "";
   for (const f of archivos(WEB, /\.(html|js)$/)) {
     let t = fs.readFileSync(f, "utf8");

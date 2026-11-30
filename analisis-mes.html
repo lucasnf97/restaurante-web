@@ -1358,7 +1358,7 @@ async function cargarDetalle(tipo) {
                 body.innerHTML = aviso + `
                     <table class="det-table">
                         <thead><tr><th>Empleado</th><th class="num">Horas</th><th class="num">$/hora</th>
-                            <th class="num">Salario</th>${conCargas ? '<th class="num">Cargas soc.</th><th class="num">Costo total</th>' : ''}</tr></thead>
+                            <th class="num">Salario</th>${conCargas ? '<th class="num">Costos del empleador</th><th class="num">Costo total</th>' : ''}</tr></thead>
                         <tbody>
                             ${emp.map(e => `<tr>
                                 <td>${_escH(e.nombre_display || e.username)}</td>
@@ -1390,7 +1390,7 @@ async function cargarDetalle(tipo) {
                 // % de cada línea sobre las ventas netas (gris, al lado del valor).
                 const pl = (val) => vn > 0 ? ` <span style="font-size:11px;color: var(--tx-4, #9ca3af);font-weight:400;">(${(val / vn * 100).toFixed(1)}%)</span>` : "";
                 const salExtra = d.cargas_sociales != null
-                    ? ` <span style="font-size:11px;color: var(--tx-4, #9ca3af);font-weight:400;">(bruto ${fmt(d.salarios_bruto || 0)}${(d.salarios_cargos || 0) > 0 ? ` − cargos ${fmt(d.salarios_cargos)}` : ''} + cargas ${fmt(d.cargas_sociales)})</span>` : '';
+                    ? ` <span style="font-size:11px;color: var(--tx-4, #9ca3af);font-weight:400;">(bruto ${fmt(d.salarios_bruto || 0)}${(d.salarios_cargos || 0) > 0 ? ` − cargos ${fmt(d.salarios_cargos)}` : ''} + costos del empleador ${fmt(d.cargas_sociales)})</span>` : '';
                 body.innerHTML = `
                     <div class="balance-formula">
                         <div class="bal-row">

@@ -10,7 +10,8 @@ const { abrir } = require("./maqueta");
 
 // Siglas en mayúsculas (así no se confunden con nombres internos como `iva_pct`); el resto sin
 // importar mayúsculas.
-const ARGENTINOS = [/\b(CUIT|IVA|DNI)\b/, /cargas sociales/i, /raz[oó]n social/i, /\bplanillas?\b/i];
+const ARGENTINOS = [/\b(CUIT|IVA|DNI)\b/, /cargas sociales|cargas soc\.|(con|sin|\+) cargas\b/i,
+                    /raz[oó]n social/i, /\bplanillas?\b/i];
 const encontrados = (texto) => ARGENTINOS.flatMap((re) => {
   const m = texto.match(new RegExp(re.source, re.flags + "g"));
   return m || [];

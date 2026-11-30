@@ -70,7 +70,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 .cfg-section.open .cfg-section-body { display:block; }
 
 /* ── Índice + grupos (2026-11-30): un grupo a la vista, sus ajustes en tarjetas ── */
-#cfg-layout { display:grid; grid-template-columns:240px 1fr; gap:24px; align-items:start; }
+#cfg-layout { display:grid; grid-template-columns:240px minmax(0, 1fr); gap:24px; align-items:start; }
 #cfg-lado { position:sticky; top:84px; }
 #cfg-indice { display:flex; flex-direction:column; gap:4px; }
 #cfg-buscar { width:100%; padding:9px 12px; margin-bottom:8px; border-radius:10px;
@@ -108,16 +108,16 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 .moms-dk { margin-top:16px; padding:12px 14px; border-radius:10px; background: var(--sup-2, #f9fafb);
     border: 1px solid var(--bd, #e5e7eb); font-size:14px; }
 @media (max-width:900px) {
-    #cfg-layout { grid-template-columns:1fr; gap:14px; }
+    #cfg-layout { grid-template-columns:minmax(0, 1fr); gap:14px; }
     #cfg-lado { position:static; }
     #cfg-indice { display:none; }
     #cfg-indice-movil { display:block; }
 }
 
 /* ── Form fields ───────────────────────────────────────────── */
-.cfg-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+.cfg-grid { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; margin-top:16px; }
 .cfg-grid.full { grid-template-columns:1fr; }
-@media(max-width:640px) { .cfg-grid { grid-template-columns:1fr; } }
+@media(max-width:640px) { .cfg-grid { grid-template-columns:minmax(0, 1fr); } }
 
 .cfg-field { display:flex; flex-direction:column; gap:6px; }
 .cfg-label {
@@ -874,7 +874,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <div class="cfg-field">
                     <label class="cfg-label">Número de contacto</label>
                     <input class="cfg-input" type="tel" id="l-telefono"
-                           placeholder="+54 11 1234-5678">
+                           placeholder="+45 12 34 56 78">
                 </div>
                 <div class="cfg-field">
                     <label class="cfg-label">Correo electrónico</label>
@@ -910,7 +910,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 </div>
             </div>
             <!-- ── Divisa del sistema ── -->
-            <div id="moneda-block" data-guardar="guardarMoneda" data-recargar="cargarSeccionMoneda" data-estado="_estadoTasas" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
+            <div id="moneda-block" data-nombre="Divisa del sistema" data-guardar="guardarMoneda" data-recargar="cargarSeccionMoneda" data-estado="_estadoTasas" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <span style="font-size:16px;">💱</span>
                     <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Divisa del sistema</span>
@@ -975,7 +975,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                             <tr><td colspan="3" class="tasa-empty">Sin tasas configuradas</td></tr>
                         </tbody>
                     </table>
-                    <div class="tasa-add-row" id="tasa-add-row">
+                    <div class="tasa-add-row" id="tasa-add-row" data-sin-cambios>
                         <select id="ta-select" style="min-width:180px;" onchange="autocompletarAddTasa()">
                             <option value="">Seleccionar divisa…</option>
                             <option value="USD|Dólar americano">USD — Dólar americano</option>
@@ -1015,7 +1015,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
 
             <!-- ── Impuestos ── -->
-            <div id="impuestos-block" data-guardar="guardarImpuesto" data-recargar="cargarSeccionImpuestos" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
+            <div id="impuestos-block" data-nombre="Impuestos" data-guardar="guardarImpuesto" data-recargar="cargarSeccionImpuestos" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <span style="font-size:16px;">🧾</span>
                     <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Impuestos</span>
@@ -1186,7 +1186,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <button type="button" class="dash-cfg-tab active" id="pdtab-tarjeta" onclick="pagosDigTab('tarjeta')">Pagos con tarjeta</button>
                 <button type="button" class="dash-cfg-tab" id="pdtab-salas" onclick="pagosDigTab('salas')">Salas virtuales de pago</button>
             </div>
-            <div id="pd-tarjeta" data-guardar="guardarDatafono" data-recargar="cargarDatafono">
+            <div id="pd-tarjeta" data-nombre="Pagos con tarjeta" data-guardar="guardarDatafono" data-recargar="cargarDatafono">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
                 Conexión del POS con el <strong>datáfono</strong>. Con un proveedor integrado, al cobrar
                 con tarjeta el importe se manda solo al aparato y el sistema espera el resultado
@@ -1221,7 +1221,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
 
             <!-- Salas virtuales de pago: QR FIJO por sala, para imprimir y dejar en la mesa -->
-            <div id="pd-salas" data-guardar="guardarSalas" data-recargar="cargarSalas" style="display:none;">
+            <div id="pd-salas" data-nombre="Salas virtuales de pago" data-guardar="guardarSalas" data-recargar="cargarSalas" style="display:none;">
                 <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
                     Cada sala tiene un <strong>QR fijo</strong> que no cambia nunca: imprimilo una vez y
                     dejalo sobre la mesa. La sala está <strong>vacía</strong> hasta que, en el pago dividido,
@@ -1259,7 +1259,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <tbody id="pl-body"><tr><td colspan="5" class="tasa-empty">Cargando…</td></tr></tbody>
             </table>
             <button class="btn-tasa-edit" id="pl-agregar" style="margin-top:12px;" onclick="plEditar(null)">+ Agregar plataforma</button>
-            <div id="pl-form" data-guardar="plGuardar" data-recargar="plCerrarForm" style="display:none;margin-top:16px;padding:16px;border:1px solid var(--bd-1, #e5e7eb);border-radius:10px;">
+            <div id="pl-form" data-nombre="Plataformas de reparto" data-guardar="plGuardar" data-recargar="plCerrarForm" style="display:none;margin-top:16px;padding:16px;border:1px solid var(--bd-1, #e5e7eb);border-radius:10px;">
                 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
                     <div style="flex:1;min-width:180px;">
                         <label class="cfg-label">Nombre</label>
@@ -1531,7 +1531,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                         <span style="font-size:20px;color: var(--tx-4, #9ca3af);">%</span>
                         <button class="btn-primary" onclick="guardarCargasSociales()" style="margin-left:8px;">Guardar</button>
                     </div>
-                    <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-top:4px;">Vacío = sin cargas (0%). Ej.: Suecia 31,42 · Dinamarca según el caso.</div>
+                    <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-top:4px;">Vacío = 0 %. Ej.: Suecia 31,42 · Dinamarca según el caso.</div>
                 </div>
             </div>
         </div>
@@ -1833,7 +1833,7 @@ async function cargarSkat() {
     const no = '<span style="color: var(--av-tx, #92400e);">⚠</span> ';
     const lin = [];
     lin.push(e.identidad_completa ? ok + esc(_t('Datos fiscales completos'))
-             : no + esc(_t('Faltan datos fiscales: completalos en Configuración legal e impositiva')));
+             : no + esc(_t('Faltan datos fiscales: completalos en Configuración → Ventas y Skat → Datos de la empresa')));
     const c = e.certificado;
     if (!c) lin.push(no + esc(_t('Falta el certificado de firma')));
     else if (c.vencido) lin.push(no + esc(_t('El certificado de firma venció el {0}: cargá el nuevo', {0: _fmtDia(c.vence)})));
@@ -2113,6 +2113,7 @@ function plEditar(id) {
 function plCerrarForm() {
     _plEditando = null;
     document.getElementById('pl-form').style.display = 'none';
+    CambiosSinGuardar.descartado(document.getElementById('pl-form'));   // cancelar no deja cambios
 }
 
 function plPintarModo() {
@@ -2515,6 +2516,8 @@ async function recargarRestaurante() {
 }
 async function recargarEmpresa() { await cargarDatos(); await cargarFiscal(); }
 CambiosSinGuardar.iniciar({
+    // Cerrar sesión con cambios: el cartel ya preguntó, no encadenar la ventana de «Cerrar sesión».
+    alSalir: () => logout(true),
     // El editor de roles lleva su propia cuenta de cambios (_rolTieneCambios).
     extras: [{
         el: () => document.getElementById('sec-roles'),
@@ -2613,6 +2616,9 @@ async function cargarGuiaSkat() {
     const pagosOk = prov !== 'manual' && !prov.startsWith('simulado');
     const activos = (Array.isArray(puestos) ? puestos : []).filter(p => !p.baja_en).length;
     const cert = diario && diario.certificado;
+    // Un local OFICIAL (no demo) con el certificado cargado pero sin iniciar el registro no puede
+    // vender (la API lo frena): ese paso no está hecho (revisión 2026-11-30).
+    const sinIniciar = !!(cert && !cert.vencido && diario && !diario.activo && diario.es_demo === false);
     const faltan = ((fiscal && fiscal.faltan) || []).map(x => _t(_FALTA_TXT[x.split('.').pop()] || x));
     const pasos = [
         { k: 'empresa', t: _t('Datos de la empresa'), sec: 'empresa', e: fiscal && fiscal.completa ? 'ok' : 'falta',
@@ -2623,10 +2629,12 @@ async function cargarGuiaSkat() {
           d: activos ? _t('{0} activo(s)', {0: activos}) : _t('Se crean solos con el primer cobro de cada terminal') },
         { k: 'pagos', t: _t('Medios de pago'), sec: 'datafono', e: pagosOk ? 'ok' : 'falta',
           d: pagosOk ? _t('Datáfono integrado') : _t('El pago con tarjeta tiene que pasar por un datáfono integrado (no «a mano» ni de prueba)') },
-        { k: 'certificado', t: _t('Certificado e inicio del registro'), sec: 'skat', e: cert && !cert.vencido ? 'ok' : 'falta',
+        { k: 'certificado', t: _t('Certificado e inicio del registro'), sec: 'skat',
+          e: cert && !cert.vencido && !sinIniciar ? 'ok' : 'falta',
           d: !cert ? _t('Falta el certificado de firma (OCES3 del restaurante)')
              : cert.vencido ? _t('El certificado venció: cargá uno nuevo')
              : diario.activo ? _t('Registro de ventas iniciado')
+             : sinIniciar ? _t('Falta iniciar el registro de ventas: hasta iniciarlo no se puede vender')
              : _t('Certificado cargado. El registro se inicia cuando el restaurante pasa a oficial') },
     ];
     const ICONO = { ok: '<span class="guia-ok">✓</span>', falta: '<span class="guia-falta">✗</span>',
@@ -2706,9 +2714,11 @@ function pintarBusqueda(texto) {
                          onclick="irATarjeta('${r.tarjeta}'); return false;">${esc(r.grupoNombre)} › ${esc(r.titulo)}</a>`).join('')
         : `<div class="cfg-sin">${esc(_t('Sin resultados'))}</div>`;
 }
-function elegirPrimerResultado() {
+async function elegirPrimerResultado() {
     const a = document.querySelector('#cfg-resultados [data-tarjeta]');
-    if (a) irATarjeta(a.dataset.tarjeta);
+    if (!a) return;
+    if (!(await CambiosSinGuardar.resolver())) return;   // Enter también pasa por el cartel
+    irATarjeta(a.dataset.tarjeta);
 }
 
 // Lleva a una tarjeta: muestra su grupo y la trae a la vista.
@@ -2765,7 +2775,7 @@ async function guardarPeriodoFacturacion() {
             tasas_cambio:       cfg.tasas_cambio       || [],
             impuesto_pct:       cfg.impuesto_pct       || 0,
             dia_inicio_periodo: dia,
-            hora_corte_turno:   cfg.hora_corte_turno   || 6,
+            hora_corte_turno:   cfg.hora_corte_turno ?? 6,
             corte_cierra_fichajes: cfg.corte_cierra_fichajes || false,
             corte_cierra_caja:     cfg.corte_cierra_caja    || false,
             modo_impositivo:    cfg.modo_impositivo    || 'predeterminado',
@@ -3081,10 +3091,13 @@ async function guardarLegal() {
     if (!igual) _DIR.forEach(c => { data['local_' + c] = v('l-local-' + c); });
     // Un dato, un campo (2026-11-30): el recibo lee neg_cuit y neg_direccion. No se editan
     // aparte: salen de acá (el CVR, y la dirección del local, o la legal si es la misma).
-    data.neg_cuit = data.legal_cuit;
+    // Vacíos no se mandan: no borran lo que el ticket ya tenía (p. ej. una dirección escrita a
+    // mano antes de cargar la estructurada).
+    if (data.legal_cuit) data.neg_cuit = data.legal_cuit;
     const pre = igual ? 'l-' : 'l-local-';
-    data.neg_direccion = direccionTexto({ calle: v(pre + 'calle'), numero: v(pre + 'numero'),
+    const dirTicket = direccionTexto({ calle: v(pre + 'calle'), numero: v(pre + 'numero'),
         piso: v(pre + 'piso'), cp: v(pre + 'cp'), ciudad: v(pre + 'ciudad') });
+    if (dirTicket) data.neg_direccion = dirTicket;
     try {
         await apiFetch('/config/negocio', { method: 'PUT', body: JSON.stringify(data) });
         mostrarOk('ok-legal');
@@ -3462,7 +3475,7 @@ document.addEventListener('DOMContentLoaded', () => {
     cargarDatos();              // restaurante/legal (localStorage) + período + corte (config coalescido)
     cargarSeccionMoneda();      // badge + form de moneda (config coalescido)
     cargarSeccionImpuestos();   // badge + form de impuestos (config coalescido)
-    // Roles, Dashboard y Descuento personal se cargan al abrir su sección (lazy, ver toggleSection)
+    // Roles, Dashboard y Descuento personal se cargan al mostrarse su grupo (lazy, ver mostrarGrupo)
     pintarIndice();
     mostrarGrupo(_grupoDelHash());
 });
@@ -3490,6 +3503,7 @@ async function cargarSeccionImpuestos() {
         const modo = cfg.modo_impositivo || 'predeterminado';
 
         if (pct > 0) document.getElementById('imp-pct').value = pct;
+        document.getElementById('imp-nombre').value = cfg.impuesto_nombre || '';
 
         // Seleccionar modo
         const radio = document.getElementById(modo === 'configurable' ? 'modo-config' : 'modo-pred');
@@ -3624,11 +3638,12 @@ async function guardarImpuesto() {
                 tasas_cambio:       cfgActual.tasas_cambio || [],
                 impuesto_pct:       cfgActual.impuesto_pct || 0,
                 dia_inicio_periodo: cfgActual.dia_inicio_periodo || 1,
-                hora_corte_turno:   cfgActual.hora_corte_turno   || 6,
+                hora_corte_turno:   cfgActual.hora_corte_turno ?? 6,
                 corte_cierra_fichajes: cfgActual.corte_cierra_fichajes || false,
                 corte_cierra_caja:     cfgActual.corte_cierra_caja    || false,
                 takeaway_modo:         cfgActual.takeaway_modo || 'beneficio_restaurante',
                 ...impPayload,
+                impuesto_nombre: (document.getElementById('imp-nombre')?.value || '').trim() || null,
             }),
         });
         actualizarBadgeImpuesto();
@@ -3933,7 +3948,7 @@ async function guardarMoneda() {
                 tasas_cambio:          _tasas,
                 impuesto_pct:          cfgActual.impuesto_pct          || 0,
                 dia_inicio_periodo:    cfgActual.dia_inicio_periodo     || 1,
-                hora_corte_turno:      cfgActual.hora_corte_turno       || 6,
+                hora_corte_turno:      cfgActual.hora_corte_turno ?? 6,
                 corte_cierra_fichajes: cfgActual.corte_cierra_fichajes  || false,
                 corte_cierra_caja:     cfgActual.corte_cierra_caja      || false,
                 modo_impositivo:       cfgActual.modo_impositivo        || 'predeterminado',
