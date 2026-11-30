@@ -16,13 +16,16 @@ const encontrados = (texto) => ARGENTINOS.flatMap((re) => {
   return m || [];
 });
 
+// Salarios lee `usuarios` de su resumen (a veces después de la ventana de errores de la maqueta,
+// y el error caía en la página siguiente): con la lista vacía por defecto rompía. Forma real.
+const RESPUESTAS = { "/salarios/resumen": { usuarios: [] } };
 const PAGINAS = ["configuracion.html", "facturas.html", "usuarios.html", "salarios.html",
                  "importar-ventas.html", "analisis-mes.html"];
 
 test.describe("Términos daneses", () => {
   test("no quedan términos argentinos a la vista", async ({ page }) => {
     for (const archivo of PAGINAS) {
-      await abrir(page, archivo);
+      await abrir(page, archivo, { respuestas: RESPUESTAS });
       // Todo el texto de la página (también lo que está en una solapa o un modal cerrado) y los
       // textos de ayuda (placeholder / title); sin el código de los <script>.
       const texto = await page.evaluate(() => {
