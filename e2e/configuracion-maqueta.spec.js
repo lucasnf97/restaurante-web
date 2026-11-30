@@ -62,3 +62,39 @@ test.describe("Configuración: índice y grupos", () => {
     }
   });
 });
+
+// ── Tarea 3: un dato, un campo ───────────────────────────────────────────────────
+test.describe("Configuración: un dato, un campo", () => {
+  test("guardar la empresa completa el ticket (CVR y dirección)", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: DK, hash: "#skat" });
+    await page.fill("#l-cuit", "12345678");
+    await page.fill("#l-calle", "Vesterbrogade");
+    await page.fill("#l-numero", "12");
+    await page.fill("#l-piso", "");
+    await page.fill("#l-cp", "1620");
+    await page.fill("#l-ciudad", "København V");
+    await page.selectOption("#l-pais", "DK");
+    await expect(page.locator("#l-local-igual")).toBeChecked();
+    await page.locator("#sec-empresa .btn-save").first().click();
+    await expect.poll(() => pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/config/negocio").length).toBeGreaterThan(0);
+    const put = pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/config/negocio").pop();
+    expect(put.cuerpo.legal_cuit).toBe("12345678");
+    expect(put.cuerpo.neg_cuit).toBe("12345678");
+    expect(put.cuerpo.neg_direccion).toBe("Vesterbrogade 12, 1620 København V");
+  });
+
+  test("el nombre y el logo están una sola vez", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: DK });
+    await expect(page.locator("#neg-nombre")).toHaveCount(0);
+    await expect(page.locator("#sec-negocio")).toHaveCount(0);
+    await expect(page.locator("#r-nombre")).toHaveCount(1);
+  });
+
+  test("el teléfono del local se guarda con el restaurante", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: DK });
+    await page.fill("#r-telefono", "+45 12 34 56 78");
+    await page.locator("#sec-restaurante .btn-save").first().click();
+    await expect.poll(() => pedidos.some((p) => p.ruta === "/config/negocio" && p.cuerpo
+      && p.cuerpo.neg_telefono === "+45 12 34 56 78")).toBe(true);
+  });
+});

@@ -596,6 +596,11 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                     <input class="cfg-input" type="text" id="r-nombre"
                            placeholder="Ej: La Trattoria">
                 </div>
+                <div class="cfg-field">
+                    <label class="cfg-label">Teléfono del local</label>
+                    <input class="cfg-input" type="tel" id="r-telefono" placeholder="+45 12 34 56 78">
+                    <span class="cfg-hint">Sale en el recibo.</span>
+                </div>
             </div>
 
             <div class="cfg-field" style="margin-top:16px;">
@@ -745,15 +750,15 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
             <div class="cfg-grid">
                 <div class="cfg-field">
-                    <label class="cfg-label">Razón social</label>
+                    <label class="cfg-label">Nombre de la empresa (como figura en el CVR)</label>
                     <input class="cfg-input" type="text" id="l-razon"
                            placeholder="Nombre legal de la empresa">
                 </div>
                 <div class="cfg-field">
-                    <label class="cfg-label">CUIT / CIF / NIF</label>
+                    <label class="cfg-label">CVR</label>
                     <input class="cfg-input" type="text" id="l-cuit"
-                           placeholder="Ej: 20-12345678-9">
-                    <span class="cfg-hint">En Dinamarca, el CVR: 8 dígitos.</span>
+                           placeholder="12345678">
+                    <span class="cfg-hint">8 dígitos.</span>
                 </div>
             </div>
 
@@ -826,6 +831,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 </div>
             </div>
 
+            <div class="cfg-label" style="margin-top:18px;">Contacto de la empresa (para Skat y el contador)</div>
             <div class="cfg-grid" style="margin-top:18px;">
                 <div class="cfg-field">
                     <label class="cfg-label">Dirección de facturación</label>
@@ -1103,47 +1109,6 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <div class="cfg-actions" id="impuestos-actions">
                     <button class="btn-save" onclick="guardarImpuesto()">Guardar impuesto</button>
                     <span class="save-ok" id="ok-impuestos">✓ Guardado</span>
-                </div>
-            </div>
-
-        </div>
-    </div>
-    <div class="cfg-section" id="sec-negocio">
-        <div class="cfg-section-head">
-            <span class="cfg-section-icon">🧾</span>
-            <span class="cfg-section-title">
-                Datos del negocio (ticket de pago)
-            </span>
-        </div>
-        <div class="cfg-section-body">
-            <div>
-                <p style="font-size:13px;color: var(--tx-3, #6b7280);line-height:1.6;margin-bottom:14px;">
-                    Estos datos salen impresos en el ticket de pago de cada mesa.
-                </p>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;max-width:760px;">
-                    <div class="cfg-field"><label class="cfg-label">Nombre del negocio</label>
-                        <input class="cfg-input" id="neg-nombre" type="text" placeholder="Nombre a mostrar" style="padding:7px 10px;width:100%;"></div>
-                    <div class="cfg-field"><label class="cfg-label">CUIT</label>
-                        <input class="cfg-input" id="neg-cuit" type="text" placeholder="30-12345678-9" style="padding:7px 10px;width:100%;"></div>
-                    <div class="cfg-field" style="grid-column:1/-1;"><label class="cfg-label">Dirección</label>
-                        <input class="cfg-input" id="neg-direccion" type="text" placeholder="Calle, número, ciudad" style="padding:7px 10px;width:100%;"></div>
-                    <div class="cfg-field"><label class="cfg-label">Teléfono</label>
-                        <input class="cfg-input" id="neg-telefono" type="text" placeholder="Tel." style="padding:7px 10px;width:100%;"></div>
-                    <div class="cfg-field"><label class="cfg-label">Nombre del impuesto</label>
-                        <input class="cfg-input" id="neg-impuesto-nombre" type="text" placeholder="IVA" style="padding:7px 10px;width:100%;"></div>
-                    <div class="cfg-field" style="grid-column:1/-1;">
-                        <label class="cfg-label">Logo</label>
-                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                            <img id="neg-logo-preview" src="" alt="" style="height:56px;max-width:180px;object-fit:contain;border: 1px solid var(--bd, #e5e7eb);border-radius:6px;padding:4px;display:none;background: var(--sup, #fff);">
-                            <input type="file" id="neg-logo-file" accept="image/*" style="font-size:13px;" onchange="subirLogoNegocio()">
-                            <span class="save-ok" id="ok-logo">✓ Logo subido</span>
-                        </div>
-                        <div style="font-size:11px;color: var(--tx-4, #9ca3af);margin-top:4px;">Se sube al tocar "Elegir archivo". PNG/JPG, hasta 5 MB.</div>
-                    </div>
-                </div>
-                <div class="cfg-actions" style="margin-top:14px;">
-                    <button class="btn-save" onclick="guardarNegocio()">Guardar datos del negocio</button>
-                    <span class="save-ok" id="ok-negocio">✓ Guardado</span>
                 </div>
             </div>
 
@@ -2748,6 +2713,7 @@ async function cargarDatos() {
     try {
         const cfg = await getCfg();
         document.getElementById('r-nombre').value = cfg.neg_nombre || '';
+        document.getElementById('r-telefono').value = cfg.neg_telefono || '';
         if (cfg.neg_logo_url) setLogoPreview(cfg.neg_logo_url);
         document.getElementById('l-razon').value       = cfg.legal_razon || '';
         document.getElementById('l-cuit').value        = cfg.legal_cuit || '';
@@ -2781,6 +2747,7 @@ async function guardarRestaurante() {
     try {
         await apiFetch('/config/negocio', { method: 'PUT', body: JSON.stringify({
             neg_nombre: document.getElementById('r-nombre').value.trim(),
+            neg_telefono: document.getElementById('r-telefono').value.trim(),
         }) });
         if (_logoFilePend) {
             const fd = new FormData();
@@ -2854,7 +2821,7 @@ async function cargarFiscal() {
     } catch {}
 }
 
-const _FALTA_TXT = { cvr: 'CVR', razon: 'Razón social', calle: 'Calle', numero: 'Número',
+const _FALTA_TXT = { cvr: 'CVR', razon: 'Nombre de la empresa', calle: 'Calle', numero: 'Número',
                      cp: 'Código postal', ciudad: 'Ciudad', pais: 'País' };
 
 function pintarEstadoFiscal(f) {
@@ -2879,6 +2846,13 @@ function pintarEstadoFiscal(f) {
 }
 
 // ── Guardar Legal ───────────────────────────────────────────
+// "Vesterbrogade 12, 2. th., 1620 København V" — sin las partes vacías.
+function direccionTexto(d) {
+    const calle = [d.calle, d.numero].filter(Boolean).join(' ');
+    const lugar = [d.cp, d.ciudad].filter(Boolean).join(' ');
+    return [calle, d.piso, lugar].filter(Boolean).join(', ');
+}
+
 async function guardarLegal() {
     const v = id => document.getElementById(id).value.trim();
     const igual = document.getElementById('l-local-igual').checked;
@@ -2893,6 +2867,12 @@ async function guardarLegal() {
     _DIR.forEach(c => { data['legal_' + c] = v('l-' + c); });
     // Con "igual a la legal" no se mandan los campos del local: quedan como estaban.
     if (!igual) _DIR.forEach(c => { data['local_' + c] = v('l-local-' + c); });
+    // Un dato, un campo (2026-11-30): el recibo lee neg_cuit y neg_direccion. No se editan
+    // aparte: salen de acá (el CVR, y la dirección del local, o la legal si es la misma).
+    data.neg_cuit = data.legal_cuit;
+    const pre = igual ? 'l-' : 'l-local-';
+    data.neg_direccion = direccionTexto({ calle: v(pre + 'calle'), numero: v(pre + 'numero'),
+        piso: v(pre + 'piso'), cp: v(pre + 'cp'), ciudad: v(pre + 'ciudad') });
     try {
         await apiFetch('/config/negocio', { method: 'PUT', body: JSON.stringify(data) });
         mostrarOk('ok-legal');
@@ -3310,16 +3290,6 @@ async function cargarSeccionImpuestos() {
         if (cfg.imp_takeaway_pct != null) document.getElementById('imp-takeaway').value = cfg.imp_takeaway_pct;
         setTakeawayModo(cfg.takeaway_modo || 'beneficio_restaurante');
 
-        // Datos del negocio / ticket
-        document.getElementById('neg-nombre').value          = cfg.neg_nombre || '';
-        document.getElementById('neg-cuit').value            = cfg.neg_cuit || '';
-        document.getElementById('neg-direccion').value       = cfg.neg_direccion || '';
-        document.getElementById('neg-telefono').value        = cfg.neg_telefono || '';
-        document.getElementById('neg-impuesto-nombre').value = cfg.impuesto_nombre || 'IVA';
-        _negLogoUrl = cfg.neg_logo_url || null;
-        const _lp = document.getElementById('neg-logo-preview');
-        if (_negLogoUrl) { _lp.src = _negLogoUrl; _lp.style.display = ''; } else { _lp.style.display = 'none'; }
-
         actualizarBadgeImpuesto();
     } catch {}
 
@@ -3456,62 +3426,8 @@ async function guardarImpuesto() {
     }
 }
 
-// ── Datos del negocio / ticket ───────────────────────────────
-let _negLogoUrl = null;
 
-async function subirLogoNegocio() {
-    const inp = document.getElementById('neg-logo-file');
-    const f = inp.files && inp.files[0];
-    if (!f) return;
-    try {
-        const fd = new FormData(); fd.append('file', f);
-        const r = await apiFetch('/config/logo', { method: 'POST', body: fd });
-        _negLogoUrl = r.url;
-        const lp = document.getElementById('neg-logo-preview');
-        lp.src = _negLogoUrl; lp.style.display = '';
-        mostrarOk('ok-logo');
-    } catch (e) {
-        alert('Error al subir el logo: ' + (e.message || e));
-    } finally { inp.value = ''; }
-}
 
-async function guardarNegocio() {
-    let cfgActual = {};
-    try { cfgActual = await apiFetch('/config/sistema'); } catch {}
-    try {
-        await apiFetch('/config/sistema', {
-            method: 'PUT',
-            body: JSON.stringify({
-                moneda_codigo:      cfgActual.moneda_codigo  || 'EUR',
-                moneda_simbolo:     cfgActual.moneda_simbolo || '€',
-                moneda_nombre:      cfgActual.moneda_nombre  || 'Euro',
-                tasas_cambio:       cfgActual.tasas_cambio   || [],
-                impuesto_pct:       cfgActual.impuesto_pct   || 0,
-                dia_inicio_periodo: cfgActual.dia_inicio_periodo || 1,
-                hora_corte_turno:   cfgActual.hora_corte_turno   || 6,
-                corte_cierra_fichajes: cfgActual.corte_cierra_fichajes || false,
-                corte_cierra_caja:     cfgActual.corte_cierra_caja    || false,
-                modo_impositivo:    cfgActual.modo_impositivo || 'predeterminado',
-                imp_efectivo_pct:   cfgActual.imp_efectivo_pct ?? null,
-                imp_tarjeta_pct:    cfgActual.imp_tarjeta_pct  ?? null,
-                imp_local_pct:      cfgActual.imp_local_pct    ?? null,
-                imp_delivery_pct:   cfgActual.imp_delivery_pct ?? null,
-                imp_takeaway_pct:   cfgActual.imp_takeaway_pct ?? null,
-                takeaway_modo:      cfgActual.takeaway_modo || 'beneficio_restaurante',
-                // Datos del negocio (el backend preserva con COALESCE los que no se mandan)
-                neg_nombre:      document.getElementById('neg-nombre').value.trim() || null,
-                neg_direccion:   document.getElementById('neg-direccion').value.trim() || null,
-                neg_cuit:        document.getElementById('neg-cuit').value.trim() || null,
-                neg_telefono:    document.getElementById('neg-telefono').value.trim() || null,
-                neg_logo_url:    _negLogoUrl || null,
-                impuesto_nombre: document.getElementById('neg-impuesto-nombre').value.trim() || 'IVA',
-            }),
-        });
-        mostrarOk('ok-negocio');
-    } catch (e) {
-        alert('Error al guardar: ' + (e.message || e));
-    }
-}
 
 // ═══════════════════════════════════════════════════════════════
 // ── Sección Descuento personal / ticket personal ─────────────
