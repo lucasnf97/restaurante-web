@@ -1074,7 +1074,7 @@ async function cargarEstado() {
 // ── Informes X / Z del registro de ventas (Dinamarca) ───────────────────────
 // La API arma el texto (en danés, es un informe legal de Skat); acá sólo se imprime. Todos
 // los informes van en una sola ventana, uno por página.
-// Cómo los quiere el restaurante (Configuración → Registro de ventas): PDF A4 (por defecto,
+// Cómo los quiere el restaurante (Configuración → Ventas y Skat → Registro de ventas (Skat)): PDF A4 (por defecto,
 // uno por pestaña) o la impresora de tickets. La ley pide generarlos, no imprimirlos.
 async function cajaAbrirPdfInforme(r) {
     const resp = await fetch(`${API_URL}/fiscal/informes/${r.evento_id}/pdf`,
@@ -1624,13 +1624,13 @@ function textoAvisoFiscal(av) {
     if (!av) return "";
     if (av.vencido) {
         return "⚠ El certificado de firma del registro de ventas venció.\n" +
-               "Hasta cargar el nuevo en Configuración no se puede cobrar.\n\n";
+               "Hasta cargar el nuevo en Configuración → Ventas y Skat → Registro de ventas (Skat) no se puede cobrar.\n\n";
     }
     const fecha = av.vence ? new Date(av.vence).toLocaleDateString("es-AR") : "";
     const cuando = av.dias === 0 ? `⚠ El certificado de firma vence hoy (${fecha}).`
                  : av.dias === 1 ? `⚠ El certificado de firma vence mañana (${fecha}).`
                  : `⚠ El certificado de firma vence en ${av.dias} días (${fecha}).`;
-    return cuando + "\nCargá el nuevo en Configuración antes de esa fecha: al vencer no se va a poder cobrar.\n\n";
+    return cuando + "\nCargá el nuevo en Configuración → Ventas y Skat → Registro de ventas (Skat) antes de esa fecha: al vencer no se va a poder cobrar.\n\n";
 }
 
 async function abrirCaja() {

@@ -18,7 +18,7 @@ I18N.agregar({
     "pero no hay tasa de cambio configurada para esta divisa.": ["but there's no exchange rate configured for this currency.", "men der er ingen vekselkurs indstillet for denne valuta."],
     "Los importes se guardarán en": ["Amounts will be saved in", "Beløbene gemmes i"],
     "sin conversión. Podés configurar la tasa en": ["without conversion. You can set the rate in", "uden omregning. Du kan indstille kursen under"],
-    "Configuración → Divisa del sistema": ["Settings → System currency", "Indstillinger → Systemvaluta"],
+    "Configuración → Ventas y Skat → Moms y moneda": ["Settings → Sales and Skat → VAT (moms) and currency", "Indstillinger → Salg og Skat → Moms og valuta"],
     "Cargando facturas en": ["Loading invoices into", "Indlæser fakturaer i"],
     "Las facturas que sueltes ahora se registran en": ["The invoices you drop now are recorded in", "De fakturaer, du slipper nu, registreres i"],
     ". Para otro local, cambialo acá y seguí cargando.": [". For another venue, change it here and keep loading.", ". For et andet sted skal du skifte her og fortsætte."],

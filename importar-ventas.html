@@ -213,7 +213,7 @@ tr.nuevo { background: var(--ok-sf-2, #f0fdf4); }
                     <input type="text" id="nu-rol-nuevo" autocomplete="off" maxlength="50"
                            placeholder="Nombre del rol nuevo (ej: Camarero)"
                            style="display:none;margin-top:6px;">
-                    <small class="hint" id="nu-rol-hint" style="display:none;">Se crea sin permisos — configuralos después en Configuración → Roles.</small>
+                    <small class="hint" id="nu-rol-hint" style="display:none;">Se crea sin permisos — configuralos después en Configuración → Accesos → Roles y Permisos.</small>
                 </div>
                 <div class="fgroup"><label>Estado</label><select id="nu-activo"><option value="true">Activo</option><option value="false">Inactivo</option></select></div>
             </div>
@@ -594,7 +594,7 @@ async function guardarUsuarioNuevo(){
     msg.className='msg'; msg.textContent='Creando…';
     try{
         if(document.getElementById('nu-rol').value==='__nuevo__'){
-            // Crear el rol (sin permisos; se configuran en Configuración → Roles).
+            // Crear el rol (sin permisos; se configuran en Configuración → Accesos → Roles y Permisos).
             // Si ya existía (400), se usa igual por nombre.
             try{ await api.post('/roles', { nombre: rol }); _rolesDisp=null; }
             catch(e){ if(!/duplicate|exist|unique/i.test(e.message||'')) { msg.className='msg err'; msg.textContent='No se pudo crear el rol: '+e.message; btn.disabled=false; return; } }

@@ -129,7 +129,7 @@ I18N.agregar({
     "Revisar y confirmar (carga manual)": ["Review and confirm (manual load)", "Gennemgå og bekræft (manuel indlæsning)"],
     "Rol *": ["Role *", "Rolle *"],
     "Se crea la ficha única en la cadena y queda dado de alta en este restaurante. Los fichajes de este empleado se vincularán al usuario nuevo.": ["The single record is created in the chain and they're added to this restaurant. This employee's clock-ins will be linked to the new user.", "Den fælles profil oprettes i kæden, og vedkommende tilføjes denne restaurant. Medarbejderens stemplinger knyttes til den nye bruger."],
-    "Se crea sin permisos — configuralos después en Configuración → Roles.": ["It's created without permissions — set them later in Settings → Roles.", "Den oprettes uden rettigheder — indstil dem senere under Indstillinger → Roller."],
+    "Se crea sin permisos — configuralos después en Configuración → Accesos → Roles y Permisos.": ["It's created without permissions — set them later in Settings → Access → Roles and Permissions.", "Den oprettes uden rettigheder — indstil dem senere under Indstillinger → Adgang → Roller og rettigheder."],
     "Se perdió la conexión con el análisis — reintentá.": ["The connection to the analysis was lost — try again.", "Forbindelsen til analysen blev afbrudt — prøv igen."],
     "Sin días.": ["No days.", "Ingen dage."],
     "Sin fichajes.": ["No clock-ins.", "Ingen stemplinger."],

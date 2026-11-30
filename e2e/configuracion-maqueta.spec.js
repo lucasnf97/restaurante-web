@@ -180,3 +180,46 @@ test.describe("Configuración: buscador", () => {
     await expect(page.locator("#cfg-resultados")).toContainText("Sin resultados");
   });
 });
+
+// ── Tarea 6: los avisos nombran el camino nuevo ──────────────────────────────────
+const fs = require("fs");
+const path = require("path");
+const GRUPOS = ["El restaurante", "Ventas y Skat", "Personal", "Accesos", "Pantallas", "Datos"];
+
+test.describe("Configuración: los avisos llevan al lugar", () => {
+  test("los avisos de la caja llevan a Ventas y Skat", async ({ page }) => {
+    await abrir(page, "caja.html");
+    const textos = await page.evaluate(() => [
+      // @ts-ignore — función global de caja.html
+      textoAvisoFiscal({ vencido: true }),
+      // @ts-ignore
+      textoAvisoFiscal({ dias: 10, vence: "2026-12-10T00:00:00Z" }),
+    ]);
+    for (const t of textos) expect(t).toContain("Configuración → Ventas y Skat → Registro de ventas (Skat)");
+  });
+
+  test("ningún texto de la web nombra un camino viejo de Configuración", () => {
+    const raiz = path.join(__dirname, "..");
+    const malos = [];
+    const revisar = (f) => {
+      const s = fs.readFileSync(f, "utf8");
+      for (const m of s.matchAll(/Configuración →(.{0,40})/g)) {
+        const resto = m[1].trim();
+        if (!GRUPOS.some((g) => resto.startsWith(g))) malos.push(`${path.relative(raiz, f)}: ${m[0]}`);
+      }
+      if (/configuracion\.html#(dashboard|roles|corte|legal|impuestos|facturacion)\b/.test(s)) {
+        malos.push(`${path.relative(raiz, f)}: ancla vieja`);
+      }
+    };
+    const recorrer = (d) => {
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        if (["node_modules", "e2e", "docs", "vendor", ".git", ".superpowers", "tools"].includes(e.name)) continue;
+        const p = path.join(d, e.name);
+        if (e.isDirectory()) recorrer(p);
+        else if (/\.(html|js)$/.test(e.name)) revisar(p);
+      }
+    };
+    recorrer(raiz);
+    expect(malos).toEqual([]);
+  });
+});
