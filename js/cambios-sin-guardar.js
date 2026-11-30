@@ -47,6 +47,15 @@
         if (t.matches && t.matches("input, select, textarea")) ultimo.set(u, t);
     }
     function _cambio(e) { if (!e.isTrusted) return; const u = _unidad(e.target); if (u && base.has(u)) tocada.add(u); }
+    // Un clic cuenta como cambio sólo en un interruptor o un botón («+ Agregar», un toggle): hacer
+    // clic en un campo para escribir no cambia nada (y si la tarjeta todavía estaba cargando, sus
+    // datos llegando harían parecer que sí).
+    function _clicQueCambia(e) {
+        const t = e.target;
+        if (!t.closest) return;
+        const campo = t.closest("input, select, textarea");
+        if (campo ? /^(checkbox|radio)$/.test(campo.type) : t.closest('button, label, [onclick], [role="button"]')) _cambio(e);
+    }
 
     /** La parte con cambios sin guardar, o null. */
     function pendiente() {
@@ -136,6 +145,7 @@
 
     /** Si hay cambios, pregunta. → true si se puede seguir (guardó o descartó), false si vuelve. */
     async function resolver(op) {
+        if (abierto) return false;                              // ya está preguntando
         const p = pendiente();
         if (!p) return true;
         const r = await preguntar();
@@ -218,7 +228,7 @@
                 e.preventDefault(); e.stopPropagation();
                 _interceptar(e.target, false);
             } else {
-                _cambio(e);                                        // un interruptor o un «+ Agregar»
+                _clicQueCambia(e);                                 // un interruptor o un «+ Agregar»
             }
         }, true);
         document.addEventListener("focusin", (e) => {              // Tab hasta un campo de otro lado

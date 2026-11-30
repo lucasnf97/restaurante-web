@@ -310,6 +310,17 @@ test.describe("Configuración: cambios sin guardar", () => {
     await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
   });
 
+  test("un interruptor también es un cambio; hacer clic en un campo no", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: CON_TEL });
+    await expect(page.locator("#r-telefono")).toHaveValue("+45 11 22 33 44");
+    await page.click("#r-nombre");                           // sólo entrar al campo
+    await page.click("#corte-hora");
+    await expect(cartel(page)).toBeHidden();
+    await page.locator("label.toggle-row", { hasText: "Cerrar fichajes activos" }).click();
+    await page.click("#r-telefono");
+    await expect(cartel(page)).toBeVisible();
+  });
+
   test("roles: cambiar de rol con cambios usa el mismo cartel", async ({ page }) => {
     const ROLES = [
       { id: 1, nombre: "Mozo", descripcion: "", permisos: {}, es_sistema: false, pantalla_default: "dashboard" },
