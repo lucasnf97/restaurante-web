@@ -13,11 +13,17 @@ const PAGINAS = [
 ];
 const TEXTOS = PAGINAS.map(([, t]) => t);
 const TODOS_LOS_MODULOS = ["estadisticas", "reservas", "personal", "caja", "stock", "facturas"];
+// Ventas pinta la rentabilidad apenas carga: con la lista vacía por defecto de la maqueta leería
+// `undefined.ingresos_neto` (según cuánto tarde, dentro o fuera de la ventana de errores).
+const RESPUESTAS = {
+  "/ventas/rentabilidad": { resumen: { ingresos_neto: 0, ingresos_inc: 0, ganancia_bruta: 0, food_cost_pct: null,
+                                       unidades: 0, n_con_receta: 0, n_productos: 0 }, productos: [] },
+};
 
 test.describe("Estadísticas: pestañas y menú", () => {
   test("las cinco páginas muestran las mismas pestañas", async ({ page }) => {
     for (const [archivo, actual] of PAGINAS) {
-      await abrir(page, archivo, { usuario: { modulos: TODOS_LOS_MODULOS } });
+      await abrir(page, archivo, { respuestas: RESPUESTAS, usuario: { modulos: TODOS_LOS_MODULOS } });
       const pestanas = page.locator("#pestanas-est a");
       await expect(pestanas, archivo).toHaveText(TEXTOS);
       const marcada = page.locator('#pestanas-est a[aria-current="page"]');
