@@ -75,3 +75,12 @@ test.describe("Estadísticas: Facturación del mes", () => {
     await expect(page.getByText("Gastos vs Ventas")).toHaveCount(1);
   });
 });
+
+// ── El módulo se llama como la entrada del menú (pedido del dueño, 2026-11-30) ───────
+test("la consola del super-admin llama Estadísticas al módulo", async ({ page }) => {
+  await abrir(page, "restaurantes.html", { rol: "superadmin" });
+  // @ts-ignore — constante de restaurantes.html
+  const label = await page.evaluate(() => MODULOS_DEF.find((m) => m.key === "estadisticas").label);
+  expect(label).toMatch(/^Estadísticas \(/);
+  expect(label).not.toContain("Facturación y");
+});

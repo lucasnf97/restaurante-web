@@ -40,7 +40,6 @@ I18N.agregar({
     "{0} min {1}s": ["{0} min {1}s", "{0} min {1}s"],
     "{0} todavía no está listo en cocina. ¿Marcarlo igual como entregado?": ["{0} isn't ready in the kitchen yet. Mark it as delivered anyway?", "{0} er ikke klar i køkkenet endnu. Markér den som leveret alligevel?"],
     "· {0} activo{1} · {2} listo{3}": ["· {0} active · {2} ready", "· {0} aktive · {2} klar"],
-    "Entregada ↑": ["Delivered ↑", "Leveret ↑"],
     "Actualizar": ["Refresh", "Opdater"],
     "− sin {0}": ["− no {0}", "− uden {0}"],
     "Iniciar": ["Start", "Start"],

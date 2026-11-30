@@ -41,7 +41,6 @@ I18N.agregar({
     "El mismo día del año pasado vinieron {0}; ahora vienen un {1} % menos por día de servicio, así que equivale a {2}.": ["On the same day last year {0} came; now {1} % fewer come per service day, so it's equivalent to {2}.", "Samme dag sidste år kom der {0}; nu kommer der {1} % færre pr. åbningsdag, så det svarer til {2}."],
     "Ya hay más comensales reservados ({0}) que los previstos ({1}): se toma lo reservado.": ["There are already more guests booked ({0}) than forecast ({1}): the bookings are used.", "Der er allerede flere gæster booket ({0}) end forudsagt ({1}): bookingerne bruges."],
     "no hay comensales recientes de referencia": ["there are no recent reference guests", "der er ingen nylige referencegæster"],
-    "sin comensales de referencia": ["no reference guests", "ingen referencegæster"],
 
     "El período elegido": ["The selected period", "Den valgte periode"],
     "No hay reservas ni mesas atendidas en este período.": ["There are no bookings or served tables in this period.", "Der er ingen bookinger eller betjente borde i denne periode."],

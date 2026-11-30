@@ -54,7 +54,6 @@ I18N.agregar({
     "Órdenes": ["Orders", "Ordrer"],
     "Órdenes entregadas": ["Orders delivered", "Leverede ordrer"],
     "Órdenes por franja horaria": ["Orders per time slot", "Ordrer pr. tidsrum"],
-    "← Volver a Estadísticas": ["← Back to Statistics", "← Tilbage til statistik"],
     "Estadísticas de Personal": ["Staff statistics", "Personalestatistik"],
     "Camareros": ["Waiters", "Tjenere"],
     "Mesas cerradas": ["Closed tables", "Lukkede borde"],

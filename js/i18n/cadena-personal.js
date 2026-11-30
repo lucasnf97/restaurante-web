@@ -1,6 +1,5 @@
 I18N.agregar({
     "(opcional · único en el sistema · login cómodo en el terminal)": ["(optional · unique in the system · easy login at the terminal)", "(valgfrit · unikt i systemet · nemt login på terminalen)"],
-    "(sin email — no puede entrar a la web)": ["(no email — can't sign in to the web)", "(ingen e-mail — kan ikke logge ind på web)"],
     "Asignar a": ["Assign to", "Tildel til"],
     "Asignar →": ["Assign →", "Tildel →"],
     "Contraseña (dejar vacío = no cambiar)": ["Password (leave empty = don't change)", "Adgangskode (tom = ingen ændring)"],

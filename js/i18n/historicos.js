@@ -41,7 +41,6 @@ I18N.agregar({
     "Seleccioná las fechas de inicio y fin.": ["Select the start and end dates.", "Vælg start- og slutdato."],
     "Sem. {0}": ["Wk {0}", "Uge {0}"],
     "Semestre": ["Semester", "Halvår"],
-    "Trimestre": ["Quarter", "Kvartal"],
     "Sin datos para el período seleccionado.": ["No data for the selected period.", "Ingen data for den valgte periode."],
     "Sin datos para los años seleccionados.": ["No data for the selected years.", "Ingen data for de valgte år."],
     "Temporada alta": ["High season", "Højsæson"],
@@ -88,5 +87,4 @@ I18N.agregar({
     "Facturado": ["Revenue", "Omsætning"],
     "Mesas cerradas": ["Closed tables", "Lukkede borde"],
     "Cobrado en el año ·": ["Charged in the year ·", "Afregnet i året ·"],
-    "← Volver a Estadísticas": ["← Back to Statistics", "← Tilbage til statistik"],
 });

@@ -325,7 +325,6 @@ I18N.agregar({
     "el local no abrió ninguno de estos días": ["the venue didn't open on any of these days", "stedet havde ikke åbent nogen af disse dage"],
     "no hay ventas recientes de referencia": ["there are no recent reference sales", "der er intet nyligt referencesalg"],
     "hay una sola semana de referencia": ["there's only one reference week", "der er kun én referenceuge"],
-    "sin ventas de referencia": ["no reference sales", "intet referencesalg"],
     "las dos semanas se parecen y hay dato del año pasado": ["the two weeks are similar and there's last year's figure", "de to uger ligner hinanden, og der er tal fra sidste år"],
     "las dos semanas se parecen, pero no hay dato del año pasado": ["the two weeks are similar, but there's no figure from last year", "de to uger ligner hinanden, men der er ingen tal fra sidste år"],
     "las dos semanas difieren bastante entre sí": ["the two weeks differ quite a lot", "de to uger afviger en del fra hinanden"],

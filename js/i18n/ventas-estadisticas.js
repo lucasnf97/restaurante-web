@@ -70,7 +70,6 @@ I18N.agregar({
     "Últimos 30 días": ["Last 30 days", "Seneste 30 dage"],
     "Últimos 365 días": ["Last 365 days", "Seneste 365 dage"],
     "Últimos 90 días": ["Last 90 days", "Seneste 90 dage"],
-    "← Volver a Estadísticas": ["← Back to Statistics", "← Tilbage til statistik"],
     "↑ +{0}% tendencia general": ["↑ +{0}% overall trend", "↑ +{0}% generel tendens"],
     "→ tendencia estable ({0}{1}%)": ["→ stable trend ({0}{1}%)", "→ stabil tendens ({0}{1}%)"],
     "↓ {0}% tendencia general": ["↓ {0}% overall trend", "↓ {0}% generel tendens"],

@@ -91,6 +91,7 @@ I18N.agregar({
     "Guardar código": ["Save code", "Gem kode"],
     "Herramienta de edición (sala)": ["Editing tool (floor)", "Redigeringsværktøj (sal)"],
     "Importar informes": ["Import reports", "Importér rapporter"],
+    "Estadísticas (facturación del mes, históricos, ventas, personal y reservas)": ["Statistics (monthly revenue, history, sales, staff and bookings)", "Statistik (månedens omsætning, historik, salg, personale og bookinger)"],
     "Indicá el código.": ["Enter the code.", "Angiv koden."],
     "Indicá país y ciudad.": ["Enter country and city.", "Angiv land og by."],
     "Ingresá tu contraseña de super-admin.": ["Enter your super-admin password.", "Indtast din superadmin-adgangskode."],
