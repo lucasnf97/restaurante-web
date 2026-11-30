@@ -65,23 +65,11 @@
                 { href: "salarios.html",   icon: "💼", label: "Salarios",  perm: "revision_salarios" },
             ]
         },
-        {
-            group: true,
-            key: "estadisticas",
-            href: "estadisticas.html",
-            icon: "📊",
-            label: "Facturación y Estadísticas",
-            mod: "estadisticas",
-            perm: "acceso_estadisticas",
-            children: [
-                { href: "estadisticas.html",         icon: "📊", label: "Resumen" },
-                { href: "analisis-mes.html",          icon: "📅", label: "Análisis de mes" },
-                { href: "historicos.html",            icon: "📈", label: "Históricos" },
-                { href: "ventas-estadisticas.html",   icon: "🛒", label: "Est. de Ventas" },
-                { href: "estadisticas-personal.html", icon: "👥", label: "Est. de Personal" },
-                { href: "reservas-estadisticas.html", icon: "📅", label: "Est. de Reservas", mod: "reservas" },
-            ]
-        },
+        // Estadísticas (2026-11-30): UNA entrada; las páginas se recorren con las pestañas de
+        // arriba (js/pestanas-estadisticas.js). `activoEn` la marca activa en todas ellas.
+        { href: "analisis-mes.html", icon: "📊", label: "Estadísticas", mod: "estadisticas", perm: "acceso_estadisticas",
+          activoEn: ["estadisticas.html", "historicos.html", "ventas-estadisticas.html",
+                     "estadisticas-personal.html", "reservas-estadisticas.html"] },
         { href: "importar-ventas.html", icon: "📥", label: "Importar", mod: "importar", perm: ["acceso_importar"] },
         { href: "social.html", icon: "📣", label: "Social" },
         { href: "mensajes.html", icon: "💬", label: "Mensajes" },
@@ -124,6 +112,9 @@
         if (!Array.isArray(mods)) return true;   // token viejo sin módulos → no restringir
         return mods.includes(mod);
     }
+
+    // Para otros componentes (js/pestanas-estadisticas.js): la misma regla que el menú.
+    window.puedeVer = (perm, mod) => _canSee(perm) && _canModulo(mod);
 
     // ── CSS ──────────────────────────────────────────────────────
     const style = document.createElement("style");
@@ -413,7 +404,7 @@
                     ? `<span id="sidebar-mensajes-badge" style="display:none;margin-left:auto;"></span>`
                     : "";
                 return `
-                <a href="${p.href}" class="sidebar-link${currentPage === p.href ? " active" : ""}">
+                <a href="${p.href}" class="sidebar-link${currentPage === p.href || (p.activoEn || []).includes(currentPage) ? " active" : ""}">
                     <span class="si-icon">${p.icon}</span>
                     ${_L(p.label)}${badgeHtml}
                 </a>`;
@@ -484,7 +475,7 @@
         { href:"online.html?s=takeaway", icon:"🌐", label:"Online",                                perm:"acceso_online" },
         { href:"usuarios.html",        icon:"👤", label:"Usuarios",                mod:"personal",     perm:["acceso_usuarios","ver_usuarios"] },
         { href:"salarios.html",        icon:"💼", label:"Salarios",                mod:"personal",     perm:"revision_salarios" },
-        { href:"estadisticas.html",    icon:"📊", label:"Facturación y Est.",      mod:"estadisticas", perm:"acceso_estadisticas" },
+        { href:"analisis-mes.html",    icon:"📊", label:"Estadísticas",            mod:"estadisticas", perm:"acceso_estadisticas" },
         { href:"configuracion.html",   icon:"⚙️", label:"Configuración de sistema",                    perm:"acceso_configuracion" },
     ];
 
