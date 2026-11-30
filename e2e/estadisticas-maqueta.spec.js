@@ -84,3 +84,38 @@ test("la consola del super-admin llama Estadísticas al módulo", async ({ page 
   expect(label).toMatch(/^Estadísticas \(/);
   expect(label).not.toContain("Facturación y");
 });
+
+// ── Regla del dueño (2026-11-30): en Estadísticas lo REAL e histórico va primero; la previsión,
+//    después. Ver restaurante-api/CLAUDE.md §49.
+const DIA_PREV = { fecha: "2026-12-01", nombre: "Martes", comensales_reservados: 4, reservas: 1, esperados: 10,
+  anio_pasado: null, confianza: "media", confianza_porque: "x", motivo: "reciente", muestras: [10, 10],
+  base_reciente: 10, muestras_descartadas: 0, cerrado: false, prevision: 10 };
+const RESERVAS = {
+  hoy: "2026-11-30", rango: { desde: "2025-12-01", hasta: "2026-11-30" },
+  resumen: { reservas: 0, mesas: 0 },
+  pronostico: { dias: [DIA_PREV], ventana: { semanas_historia: 4, dias_con_dato: 20, minimo_dias: 8 },
+                hay_patron: true, pesos: { reciente: 0.65, anio_pasado: 0.35 }, factor_anual: null },
+};
+const antes = (page, a, b) => page.evaluate(([x, y]) => {
+  const ex = [...document.querySelectorAll(".sec-title, .section-title")];
+  const i = ex.findIndex((e) => e.textContent.includes(x));
+  const j = ex.findIndex((e) => e.textContent.includes(y));
+  return i >= 0 && j >= 0 && i < j;
+}, [a, b]);
+
+test.describe("Estadísticas: lo real antes que la previsión", () => {
+  test("Reservas: primero el período (histórico), después los próximos días", async ({ page }) => {
+    await abrir(page, "reservas-estadisticas.html", { respuestas: { "/reportes/reservas": RESERVAS } });
+    await expect(page.locator(".sec-title", { hasText: "Próximos" })).toBeVisible();
+    expect(await antes(page, "El período elegido", "Próximos")).toBe(true);
+  });
+
+  test("Facturación del mes: la previsión de la semana va al final", async ({ page }) => {
+    await abrir(page, "analisis-mes.html");
+    const titulos = (await page.locator(".section-title").allInnerTexts()).map((t) => t.trim());
+    expect(titulos.at(-1)).toContain("Previsión de la próxima semana");
+    for (const real of ["Métricas del período", "Facturación del mes — detalle", "Costos de la carta"]) {
+      expect(await antes(page, real, "Previsión de la próxima semana"), real).toBe(true);
+    }
+  });
+});

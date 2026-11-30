@@ -338,8 +338,9 @@ requirePermiso('acceso_estadisticas', 'acceso_facturacion');
         const tglLlegadas = `<span class="tgl" id="er-tgl-lleg">
             <button data-m="comensales" class="${llegadasModo === 'comensales' ? 'on' : ''}">${esc(T('Comensales'))}</button>
             <button data-m="mesas" class="${llegadasModo === 'mesas' ? 'on' : ''}">${esc(T('Mesas'))}</button></span>`;
+        // Regla del dueño (2026-11-30): primero lo REAL (el período, por defecto los últimos 12
+        // meses) y después la previsión de los próximos días (restaurante-api/CLAUDE.md §49).
         document.getElementById('er-cuerpo').innerHTML = `
-            ${htmlPronostico(j)}
             <div class="sec">
                 <div class="sec-title">${esc(T('El período elegido'))}</div>
                 ${sinDatos ? `<div class="panel"><div class="empty">${esc(T('No hay reservas ni mesas atendidas en este período.'))}</div></div>` : `
@@ -361,7 +362,8 @@ requirePermiso('acceso_estadisticas', 'acceso_facturacion');
                     ${panel('er-ch-estado', T('Qué pasó con las reservas'), T('"No vinieron": reservas de un día pasado que nunca se sentaron ni se cancelaron.'))}
                     ${panel('er-ch-origen', T('Por dónde llegaron'), T('Sin contar las canceladas.'))}
                 </div>`}
-            </div>`;
+            </div>
+            ${htmlPronostico(j)}`;
 
         // Interacciones
         document.querySelectorAll('tr.fila-dia').forEach(tr => tr.addEventListener('click', () => {
