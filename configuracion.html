@@ -69,23 +69,30 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 }
 .cfg-section.open .cfg-section-body { display:block; }
 
-/* ── Master-detail: lista a la izquierda, contenido a la derecha ── */
-#cfg-acordeon { position:relative; min-height:60vh; }
-#cfg-acordeon .cfg-section { width:340px; max-width:42%; overflow:visible; }
-#cfg-acordeon .cfg-section.open { box-shadow:0 0 0 2px #4f46e5, 0 2px 8px rgba(0,0,0,.06); }
-#cfg-acordeon .cfg-section.open .cfg-section-body {
-    position:absolute; top:0; left:364px; right:0; width:auto;
-    background: var(--sup, #fff); border-radius:12px; box-shadow: var(--sh-1, 0 2px 8px rgba(0,0,0,.06));
-    border-top:none; padding:20px 22px;
-    max-height:calc(100vh - 130px); overflow-y:auto;
+/* ── Índice + grupos (2026-11-30): un grupo a la vista, sus ajustes en tarjetas ── */
+#cfg-layout { display:grid; grid-template-columns:240px 1fr; gap:24px; align-items:start; }
+#cfg-lado { position:sticky; top:84px; }
+#cfg-indice { display:flex; flex-direction:column; gap:4px; }
+#cfg-indice a {
+    display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:10px;
+    color: var(--tx-2, #374151); text-decoration:none; font-size:14px; font-weight:600;
 }
+#cfg-indice a:hover { background: var(--sup-2, #f3f4f6); }
+#cfg-indice a.activo { background: var(--ac-sf, #eef2ff); color: var(--tx-ac, #4f46e5); }
+#cfg-indice a[hidden] { display:none; }
+.cfg-ind-ic { font-size:18px; width:22px; text-align:center; }
+#cfg-indice-movil { display:none; width:100%; padding:10px 12px; border-radius:10px;
+    border: 1px solid var(--bd-3, #d1d5db); background: var(--sup, #fff); color: var(--tx, #111827);
+    font-size:15px; font-weight:600; }
+.cfg-grupo-titulo { font-size:18px; font-weight:800; color: var(--tx, #1a1a2e); margin:0 0 14px; }
+.cfg-grupo .cfg-section-head { cursor:default; }
+.cfg-grupo .cfg-section-head:hover { background:none; }
+.cfg-grupo .cfg-section-body { display:block; }
 @media (max-width:900px) {
-    /* Pantallas chicas: volver al acordeón vertical clásico */
-    #cfg-acordeon .cfg-section { width:100%; max-width:none; }
-    #cfg-acordeon .cfg-section.open .cfg-section-body {
-        position:static; width:auto; max-height:none; overflow:visible;
-        box-shadow:none; border-top: 1px solid var(--bd-4, #f0f0f0); padding:6px 22px 24px;
-    }
+    #cfg-layout { grid-template-columns:1fr; gap:14px; }
+    #cfg-lado { position:static; }
+    #cfg-indice { display:none; }
+    #cfg-indice-movil { display:block; }
 }
 
 /* ── Form fields ───────────────────────────────────────────── */
@@ -555,13 +562,32 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
         <p>Personalizá los datos y preferencias del sistema</p>
     </div>
 
-    <div id="cfg-acordeon">
-    <!-- ═══ 1. DATOS DEL RESTAURANTE ═══════════════════════════ -->
+    <div id="cfg-layout">
+    <aside id="cfg-lado">
+        <nav id="cfg-indice" aria-label="Grupos de configuración">
+            <a href="#restaurante" data-grupo="restaurante" onclick="mostrarGrupo('restaurante'); return false;"><span class="cfg-ind-ic">🏪</span><span class="cfg-ind-tx">El restaurante</span></a>
+            <a href="#skat" data-grupo="skat" onclick="mostrarGrupo('skat'); return false;"><span class="cfg-ind-ic">🧾</span><span class="cfg-ind-tx">Ventas y Skat</span></a>
+            <a href="#personal" data-grupo="personal" onclick="mostrarGrupo('personal'); return false;"><span class="cfg-ind-ic">👥</span><span class="cfg-ind-tx">Personal</span></a>
+            <a href="#accesos" data-grupo="accesos" onclick="mostrarGrupo('accesos'); return false;"><span class="cfg-ind-ic">🔐</span><span class="cfg-ind-tx">Accesos</span></a>
+            <a href="#pantallas" data-grupo="pantallas" onclick="mostrarGrupo('pantallas'); return false;"><span class="cfg-ind-ic">🖥️</span><span class="cfg-ind-tx">Pantallas</span></a>
+            <a href="#datos" data-grupo="datos" onclick="mostrarGrupo('datos'); return false;"><span class="cfg-ind-ic">🗄️</span><span class="cfg-ind-tx">Datos</span></a>
+        </nav>
+        <select id="cfg-indice-movil" onchange="mostrarGrupo(this.value)">
+            <option value="restaurante">🏪 El restaurante</option>
+            <option value="skat">🧾 Ventas y Skat</option>
+            <option value="personal">👥 Personal</option>
+            <option value="accesos">🔐 Accesos</option>
+            <option value="pantallas">🖥️ Pantallas</option>
+            <option value="datos">🗄️ Datos</option>
+        </select>
+    </aside>
+    <div id="cfg-grupos">
+    <section class="cfg-grupo" id="grupo-restaurante" hidden>
+        <h3 class="cfg-grupo-titulo">🏪 <span class="cfg-grupo-nombre">El restaurante</span></h3>
     <div class="cfg-section" id="sec-restaurante">
-        <div class="cfg-section-head" onclick="toggleSection('restaurante')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">🏪</span>
             <span class="cfg-section-title">Datos del Restaurante</span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <div class="cfg-grid full">
@@ -592,19 +618,70 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <span class="save-ok" id="ok-restaurante">✓ Guardado</span>
             </div>
 
-            <!-- ── Horario de cierre de turno ─────────────────── -->
-            <div style="margin-top:24px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
-                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-                    <span style="font-size:16px;">🌙</span>
-                    <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Horario de cierre de turno</span>
-                    <span class="cfg-section-badge badge-on" id="badge-corte">06:00</span>
-                </div>
+        </div>
+    </div>
+    <div class="cfg-section" id="sec-cierre">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🌙</span>
+            <span class="cfg-section-title">
+                Zona horaria y cierre del día
+                <span class="cfg-section-badge badge-on" id="badge-corte">06:00</span>
+            </span>
+        </div>
+        <div class="cfg-section-body">
+            <div>
                 <p style="font-size:13px;color: var(--tx-3, #6b7280);line-height:1.6;" data-i18n-html>
                     Define la hora a partir de la cual comienza un nuevo día de turno.
                     Los fichajes realizados <em>antes</em> de este horario se agrupan con el turno del día anterior.<br>
                     <strong>Ejemplo:</strong> con corte a las 06:00, un fichaje a la 01:30 del domingo se contabiliza como turno del sábado.
                 </p>
                 <div class="cfg-grid" style="margin-top:16px;">
+                <div class="cfg-field">
+                    <label class="cfg-label">Zona horaria del restaurante</label>
+                    <select class="cfg-input" id="cfg-zona" onchange="actualizarPreviewZona()">
+                        <optgroup label="Europa">
+                            <option value="Europe/Madrid">España (Madrid)</option>
+                            <option value="Atlantic/Canary">España (Islas Canarias)</option>
+                            <option value="Europe/Lisbon">Portugal (Lisboa)</option>
+                            <option value="Europe/London">Reino Unido (Londres)</option>
+                            <option value="Europe/Dublin">Irlanda (Dublín)</option>
+                            <option value="Europe/Paris">Francia (París)</option>
+                            <option value="Europe/Brussels">Bélgica (Bruselas)</option>
+                            <option value="Europe/Amsterdam">Países Bajos (Ámsterdam)</option>
+                            <option value="Europe/Luxembourg">Luxemburgo</option>
+                            <option value="Europe/Berlin">Alemania (Berlín)</option>
+                            <option value="Europe/Zurich">Suiza (Zúrich)</option>
+                            <option value="Europe/Vienna">Austria (Viena)</option>
+                            <option value="Europe/Rome">Italia (Roma)</option>
+                            <option value="Europe/Malta">Malta</option>
+                            <option value="Europe/Copenhagen">Dinamarca (Copenhague)</option>
+                            <option value="Europe/Oslo">Noruega (Oslo)</option>
+                            <option value="Europe/Stockholm">Suecia (Estocolmo)</option>
+                            <option value="Europe/Helsinki">Finlandia (Helsinki)</option>
+                            <option value="Europe/Warsaw">Polonia (Varsovia)</option>
+                            <option value="Europe/Prague">Chequia (Praga)</option>
+                            <option value="Europe/Budapest">Hungría (Budapest)</option>
+                            <option value="Europe/Athens">Grecia (Atenas)</option>
+                            <option value="Europe/Bucharest">Rumanía (Bucarest)</option>
+                            <option value="Europe/Sofia">Bulgaria (Sofía)</option>
+                        </optgroup>
+                        <optgroup label="América">
+                            <option value="America/Argentina/Buenos_Aires">Argentina (Buenos Aires)</option>
+                            <option value="America/Montevideo">Uruguay (Montevideo)</option>
+                            <option value="America/Santiago">Chile (Santiago)</option>
+                            <option value="America/Sao_Paulo">Brasil (São Paulo)</option>
+                            <option value="America/Bogota">Colombia (Bogotá)</option>
+                            <option value="America/Lima">Perú (Lima)</option>
+                            <option value="America/Mexico_City">México (Ciudad de México)</option>
+                            <option value="America/New_York">EE.UU. (Nueva York)</option>
+                        </optgroup>
+                        <optgroup label="Otros">
+                            <option value="UTC">UTC (sin horario de verano)</option>
+                        </optgroup>
+                    </select>
+                    <span class="cfg-hint">Define qué es “hoy” en los informes, la caja y los fichajes. El horario de verano se aplica solo.</span>
+                    <div class="hora-corte-preview" id="zona-preview">🕐 —</div>
+                </div>
                     <div class="cfg-field">
                         <label class="cfg-label">Hora de corte del turno</label>
                         <div style="display:flex;align-items:center;gap:10px;">
@@ -650,13 +727,15 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-
-    <!-- ═══ 2. CONFIGURACIÓN LEGAL E IMPOSITIVA ══════════════════ -->
-    <div class="cfg-section" id="sec-legal">
-        <div class="cfg-section-head" onclick="toggleSection('legal')">
+    </section>
+    <section class="cfg-grupo" id="grupo-skat" hidden>
+        <h3 class="cfg-grupo-titulo">🧾 <span class="cfg-grupo-nombre">Ventas y Skat</span></h3>
+    <div class="cfg-section" id="sec-empresa">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">📋</span>
-            <span class="cfg-section-title">Configuración legal e impositiva</span>
-            <span class="cfg-section-arrow">›</span>
+            <span class="cfg-section-title">
+                Datos de la empresa
+            </span>
         </div>
         <div class="cfg-section-body">
 
@@ -772,6 +851,16 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 <span class="save-ok" id="ok-legal">✓ Guardado</span>
             </div>
 
+        </div>
+    </div>
+    <div class="cfg-section" id="sec-moms">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🧾</span>
+            <span class="cfg-section-title">
+                Moms y moneda
+            </span>
+        </div>
+        <div class="cfg-section-body">
             <!-- ── Divisa del sistema ── -->
             <div id="moneda-block" style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
@@ -1017,12 +1106,17 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 </div>
             </div>
 
-            <!-- ── Datos del negocio / ticket ── -->
-            <div style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
-                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-                    <span style="font-size:16px;">🧾</span>
-                    <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Datos del negocio (ticket de pago)</span>
-                </div>
+        </div>
+    </div>
+    <div class="cfg-section" id="sec-negocio">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🧾</span>
+            <span class="cfg-section-title">
+                Datos del negocio (ticket de pago)
+            </span>
+        </div>
+        <div class="cfg-section-body">
+            <div>
                 <p style="font-size:13px;color: var(--tx-3, #6b7280);line-height:1.6;margin-bottom:14px;">
                     Estos datos salen impresos en el ticket de pago de cada mesa.
                 </p>
@@ -1053,92 +1147,32 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
                 </div>
             </div>
 
-            <!-- ── Período de facturación salarial ── -->
-            <div style="margin-top:28px;padding-top:20px;border-top: 2px solid var(--bd-4, #f0f0f0);">
-                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-                    <span style="font-size:16px;">📅</span>
-                    <span style="font-size:14px;font-weight:700;color: var(--tx, #1a1a2e);">Período de facturación salarial</span>
-                    <span class="cfg-section-badge badge-off" id="badge-facturacion">Día 1</span>
-                </div>
-                <p style="font-size:13px;color: var(--tx-3, #6b7280);line-height:1.6;">
-                    Define el día del mes en que comienza el período de facturación salarial.
-                    El período cierra el día anterior al inicio del mes siguiente.<br>
-                    <strong>Ejemplo:</strong> día 26 → el período de Mayo va del 26 de Abril al 25 de Mayo.
-                </p>
-                <div class="cfg-grid" style="margin-top:16px;">
-                    <div class="cfg-field">
-                        <label class="cfg-label">Día de inicio del período</label>
-                        <input class="cfg-input" type="number" id="fact-dia"
-                               min="1" max="28" step="1" placeholder="1"
-                               style="max-width:120px;">
-                        <span class="cfg-hint">Valor entre 1 y 28. Con valor 1 el período coincide con el mes calendario.</span>
-                    </div>
-                </div>
-                <div class="cfg-actions">
-                    <button class="btn-save" onclick="guardarPeriodoFacturacion()">Guardar período</button>
-                    <span class="save-ok" id="ok-facturacion">✓ Guardado</span>
-                </div>
-            </div>
-
         </div>
     </div>
-
-    <div class="cfg-section" id="sec-impuestos" style="display:none;">
-        <div class="cfg-section-head" onclick="toggleSection('impuestos')">
-            <span class="cfg-section-icon">🧾</span>
-            <span class="cfg-section-title">
-                Impuestos
-                <span class="cfg-section-badge badge-off" id="badge-impuestos">Sin configurar</span>
-            </span>
-            <span class="cfg-section-arrow">›</span>
+    <div class="cfg-section" id="sec-puestos">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🖥️</span>
+            <span class="cfg-section-title">Puestos de venta</span>
         </div>
         <div class="cfg-section-body">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
-                Configurá el porcentaje de impuestos vigente en tu país (IVA, VAT, MOMS, GST…).
-                Al cargar una factura el sistema mostrará automáticamente la equivalencia
-                entre el precio <strong>con</strong> y <strong>sin</strong> impuestos incluidos,
-                permitiéndote corregirlo si la IA lo interpretó mal.
+                Cada equipo que cobra (programa de caja o POS) es un <strong>puesto</strong> con un
+                número propio, que sale en el ticket y en el registro de ventas para Skat. Se dan de
+                alta solos al cobrar por primera vez. Dá de baja los equipos que ya no se usan: lo que
+                vendieron queda guardado.
             </p>
-
-            <div class="cfg-grid" style="margin-top:18px;">
-                <div class="cfg-field">
-                    <label class="cfg-label">Nombre del impuesto</label>
-                    <input class="cfg-input" type="text" id="imp-nombre"
-                           placeholder="Ej: IVA, VAT, MOMS, GST…"
-                           style="text-transform:uppercase;">
-                </div>
-                <div class="cfg-field">
-                    <label class="cfg-label">Porcentaje (%)</label>
-                    <div style="display:flex;align-items:center;gap:8px;">
-                        <input class="cfg-input" type="number" id="imp-pct"
-                               min="0" max="100" step="0.1"
-                               placeholder="Ej: 25"
-                               oninput="actualizarBadgeImpuesto()"
-                               style="max-width:120px;">
-                        <span style="font-size:20px;color: var(--tx-4, #9ca3af);">%</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Ejemplo interactivo -->
-            <div id="imp-ejemplo" style="display:none;margin-top:16px;padding:14px 16px;
-                 background: var(--ok-sf-2, #f0fdf4);border: 1.5px solid var(--ok-bd, #bbf7d0);border-radius:10px;
-                 font-size:13px;color: var(--ok-tx-3, #166534);line-height:1.8;">
-            </div>
-
-            <div class="cfg-actions" id="impuestos-actions">
-                <button class="btn-save" onclick="guardarImpuesto()">Guardar cambios</button>
-                <span class="save-ok" id="ok-impuestos">✓ Guardado</span>
-            </div>
+            <table class="tasa-table">
+                <thead><tr>
+                    <th>Puesto</th><th>Tipo</th><th>Terminal</th><th>Versión</th><th>Último uso</th><th></th>
+                </tr></thead>
+                <tbody id="puestos-body"><tr><td colspan="6" class="tasa-empty">Cargando…</td></tr></tbody>
+            </table>
         </div>
     </div>
-
-    <!-- ═══ 💳 PAGOS DIGITALES: tarjeta (datáfono) + salas virtuales de pago ═══ -->
     <div class="cfg-section" id="sec-datafono">
-        <div class="cfg-section-head" onclick="toggleSection('datafono')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">💳</span>
             <span class="cfg-section-title">Pagos digitales</span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <div class="dash-cfg-tabs" style="margin-top:14px;">
@@ -1199,16 +1233,10 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-
-    <!-- ═══ PUESTOS DE VENTA (registro digital de ventas, Skat) ═══ -->
-    <!-- ═══ PLATAFORMAS DE REPARTO (Wolt, Just Eat…) ═════════════════════ -->
-    <!-- Cada plataforma por separado, a mano o automática (directa o por un intermediario).
-         API: /plataformas (ver restaurante-api/app/plataformas.py). Dueño o gerente. -->
     <div class="cfg-section" id="sec-plataformas">
-        <div class="cfg-section-head" onclick="toggleSection('plataformas')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">🛵</span>
             <span class="cfg-section-title">Plataformas de reparto</span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
@@ -1261,40 +1289,10 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-
-    <!-- Cada equipo que cobra es un puesto con su `register_id` (el registerID de SAF-T).
-         Se dan de alta solos al cobrar; acá se ven y se dan de baja (baja lógica). -->
-    <div class="cfg-section" id="sec-puestos">
-        <div class="cfg-section-head" onclick="toggleSection('puestos')">
-            <span class="cfg-section-icon">🖥️</span>
-            <span class="cfg-section-title">Puestos de venta</span>
-            <span class="cfg-section-arrow">›</span>
-        </div>
-        <div class="cfg-section-body">
-            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
-                Cada equipo que cobra (programa de caja o POS) es un <strong>puesto</strong> con un
-                número propio, que sale en el ticket y en el registro de ventas para Skat. Se dan de
-                alta solos al cobrar por primera vez. Dá de baja los equipos que ya no se usan: lo que
-                vendieron queda guardado.
-            </p>
-            <table class="tasa-table">
-                <thead><tr>
-                    <th>Puesto</th><th>Tipo</th><th>Terminal</th><th>Versión</th><th>Último uso</th><th></th>
-                </tr></thead>
-                <tbody id="puestos-body"><tr><td colspan="6" class="tasa-empty">Cargando…</td></tr></tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- ═══ REGISTRO DIGITAL DE VENTAS (Skat) ═════════════════════ -->
-    <!-- Estado del registro (datos fiscales, certificado de firma, diario) + carga del
-         certificado OCES3 del restaurante + inicio del registro (irreversible).
-         API: GET /fiscal/diario, POST /fiscal/certificado, POST /fiscal/diario/iniciar. -->
     <div class="cfg-section" id="sec-skat">
-        <div class="cfg-section-head" onclick="toggleSection('skat')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">🧾</span>
             <span class="cfg-section-title">Registro de ventas (Skat)</span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
@@ -1372,109 +1370,13 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             <div id="skat-revision" style="margin-top:10px;font-size:13px;line-height:1.8;"></div>
         </div>
     </div>
-
-    <!-- ═══ CARGAS SOCIALES / SEGUROS (NÓMINA) ════════════════════ -->
-    <div class="cfg-section" id="sec-cargassoc">
-        <div class="cfg-section-head" onclick="toggleSection('cargassoc')">
-            <span class="cfg-section-icon">🏛️</span>
-            <span class="cfg-section-title">Cargas sociales / seguros</span>
-            <span class="cfg-section-arrow">›</span>
-        </div>
-        <div class="cfg-section-body">
-            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
-                Porcentaje <strong>patronal</strong> que se suma al costo de salarios del balance mensual
-                (cargas sociales, seguros, aportes del empleador). Se aplica sobre el salario bruto de
-                cada empleado. Un empleado puede tener su propio % en <strong>Salarios</strong>
-                (columna "% cargas"); si no, usa este global.
-            </p>
-            <div class="cfg-grid" style="margin-top:18px;">
-                <div class="cfg-field">
-                    <label class="cfg-label">% global de cargas sociales</label>
-                    <div style="display:flex;align-items:center;gap:8px;">
-                        <input class="cfg-input" type="number" id="cs-pct" min="0" step="0.01"
-                               placeholder="Ej: 31.42" style="max-width:140px;">
-                        <span style="font-size:20px;color: var(--tx-4, #9ca3af);">%</span>
-                        <button class="btn-primary" onclick="guardarCargasSociales()" style="margin-left:8px;">Guardar</button>
-                    </div>
-                    <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-top:4px;">Vacío = sin cargas (0%). Ej.: Suecia 31,42 · Dinamarca según el caso.</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ DESCUENTO PERSONAL / TICKET PERSONAL ══════════════════ -->
-    <div class="cfg-section" id="sec-descpersonal">
-        <div class="cfg-section-head" onclick="toggleSection('descpersonal')">
-            <span class="cfg-section-icon">🎟️</span>
-            <span class="cfg-section-title">Descuento personal</span>
-            <span class="cfg-section-arrow">›</span>
-        </div>
-        <div class="cfg-section-body">
-            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
-                Permite que los empleados consuman con su <strong>ticket personal</strong>. Si está activo,
-                al cobrar aparece el método de pago <strong>Ticket</strong> (junto a Efectivo y Tarjeta):
-                pide usuario y contraseña, los <strong>productos bonificados</strong> con cupo restante salen
-                <strong>$0</strong> y el resto recibe el % configurado. El saldo puede pagarse en efectivo o
-                cargarse a <strong>nómina</strong> (se descuenta del salario como "Comida"). La venta queda
-                registrada bajo ese usuario.
-            </p>
-
-            <label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;font-weight:600;cursor:pointer;">
-                <input type="checkbox" id="dp-activo" onchange="actualizarBadgeDescPersonal()">
-                Activar descuento personal (muestra el método Ticket al cobrar)
-            </label>
-
-            <div class="cfg-grid" style="margin-top:18px;">
-                <div class="cfg-field">
-                    <label class="cfg-label">% por defecto</label>
-                    <div style="display:flex;align-items:center;gap:8px;">
-                        <input class="cfg-input" type="number" id="dp-default" min="0" max="100" step="1"
-                               placeholder="Ej: 20" style="max-width:120px;" oninput="actualizarBadgeDescPersonal()">
-                        <span style="font-size:20px;color: var(--tx-4, #9ca3af);">%</span>
-                    </div>
-                    <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-top:4px;">Se aplica si el usuario no tiene una regla específica.</div>
-                </div>
-            </div>
-
-            <div style="margin-top:20px;">
-                <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Reglas por usuario o rol</div>
-                <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-bottom:10px;" data-i18n-html>
-                    Se aplica el % <strong>MAYOR</strong> entre la regla del usuario y la de su rol (no se suman).
-                </div>
-                <div id="dp-reglas"></div>
-                <button class="btn-secondary" type="button" onclick="agregarReglaDP()"
-                        style="margin-top:8px;padding:7px 14px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;background: var(--sup, #fff);cursor:pointer;font-size:13px;font-weight:600;">
-                    + Agregar línea
-                </button>
-            </div>
-
-            <div style="margin-top:24px;">
-                <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Productos bonificados (salen $0 con el ticket)</div>
-                <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-bottom:10px;">
-                    Cupo <strong>global</strong>: cada empleado puede consumir estas cantidades sin cargo,
-                    por día, semana o mes. También se pueden elegir <strong>Menús</strong>. Superado el cupo
-                    (o para productos fuera de la lista) se aplica el % de descuento de arriba.
-                </div>
-                <div id="dp-bonif"></div>
-                <button class="btn-secondary" type="button" onclick="agregarBonifDP()"
-                        style="margin-top:8px;padding:7px 14px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;background: var(--sup, #fff);cursor:pointer;font-size:13px;font-weight:600;">
-                    + Agregar bonificado
-                </button>
-            </div>
-
-            <div class="cfg-actions" id="descpersonal-actions">
-                <button class="btn-save" onclick="guardarDescuentoPersonal()">Guardar cambios</button>
-                <span class="save-ok" id="ok-descpersonal">✓ Guardado</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ 5. MODO EDICIÓN ══════════════════════════════════════ -->
+    </section>
+    <section class="cfg-grupo" id="grupo-personal" hidden>
+        <h3 class="cfg-grupo-titulo">👥 <span class="cfg-grupo-nombre">Personal</span></h3>
     <div class="cfg-section" id="sec-fichaje">
-        <div class="cfg-section-head" onclick="toggleSection('fichaje')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">🕐</span>
             <span class="cfg-section-title">Cómo ficha el personal</span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
@@ -1569,15 +1471,163 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
+    <div class="cfg-section" id="sec-periodo">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">📅</span>
+            <span class="cfg-section-title">
+                Período de nómina
+                <span class="cfg-section-badge badge-off" id="badge-facturacion">Día 1</span>
+            </span>
+        </div>
+        <div class="cfg-section-body">
+            <div>
+                <p style="font-size:13px;color: var(--tx-3, #6b7280);line-height:1.6;">
+                    Define el día del mes en que comienza el período de facturación salarial.
+                    El período cierra el día anterior al inicio del mes siguiente.<br>
+                    <strong>Ejemplo:</strong> día 26 → el período de Mayo va del 26 de Abril al 25 de Mayo.
+                </p>
+                <div class="cfg-grid" style="margin-top:16px;">
+                    <div class="cfg-field">
+                        <label class="cfg-label">Día de inicio del período</label>
+                        <input class="cfg-input" type="number" id="fact-dia"
+                               min="1" max="28" step="1" placeholder="1"
+                               style="max-width:120px;">
+                        <span class="cfg-hint">Valor entre 1 y 28. Con valor 1 el período coincide con el mes calendario.</span>
+                    </div>
+                </div>
+                <div class="cfg-actions">
+                    <button class="btn-save" onclick="guardarPeriodoFacturacion()">Guardar período</button>
+                    <span class="save-ok" id="ok-facturacion">✓ Guardado</span>
+                </div>
+            </div>
 
+        </div>
+    </div>
+    <div class="cfg-section" id="sec-cargassoc">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🏛️</span>
+            <span class="cfg-section-title">Cargas sociales / seguros</span>
+        </div>
+        <div class="cfg-section-body">
+            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
+                Porcentaje <strong>patronal</strong> que se suma al costo de salarios del balance mensual
+                (cargas sociales, seguros, aportes del empleador). Se aplica sobre el salario bruto de
+                cada empleado. Un empleado puede tener su propio % en <strong>Salarios</strong>
+                (columna "% cargas"); si no, usa este global.
+            </p>
+            <div class="cfg-grid" style="margin-top:18px;">
+                <div class="cfg-field">
+                    <label class="cfg-label">% global de cargas sociales</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <input class="cfg-input" type="number" id="cs-pct" min="0" step="0.01"
+                               placeholder="Ej: 31.42" style="max-width:140px;">
+                        <span style="font-size:20px;color: var(--tx-4, #9ca3af);">%</span>
+                        <button class="btn-primary" onclick="guardarCargasSociales()" style="margin-left:8px;">Guardar</button>
+                    </div>
+                    <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-top:4px;">Vacío = sin cargas (0%). Ej.: Suecia 31,42 · Dinamarca según el caso.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="cfg-section" id="sec-descpersonal">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🎟️</span>
+            <span class="cfg-section-title">Descuento personal</span>
+        </div>
+        <div class="cfg-section-body">
+            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
+                Permite que los empleados consuman con su <strong>ticket personal</strong>. Si está activo,
+                al cobrar aparece el método de pago <strong>Ticket</strong> (junto a Efectivo y Tarjeta):
+                pide usuario y contraseña, los <strong>productos bonificados</strong> con cupo restante salen
+                <strong>$0</strong> y el resto recibe el % configurado. El saldo puede pagarse en efectivo o
+                cargarse a <strong>nómina</strong> (se descuenta del salario como "Comida"). La venta queda
+                registrada bajo ese usuario.
+            </p>
+
+            <label style="display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="dp-activo" onchange="actualizarBadgeDescPersonal()">
+                Activar descuento personal (muestra el método Ticket al cobrar)
+            </label>
+
+            <div class="cfg-grid" style="margin-top:18px;">
+                <div class="cfg-field">
+                    <label class="cfg-label">% por defecto</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <input class="cfg-input" type="number" id="dp-default" min="0" max="100" step="1"
+                               placeholder="Ej: 20" style="max-width:120px;" oninput="actualizarBadgeDescPersonal()">
+                        <span style="font-size:20px;color: var(--tx-4, #9ca3af);">%</span>
+                    </div>
+                    <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-top:4px;">Se aplica si el usuario no tiene una regla específica.</div>
+                </div>
+            </div>
+
+            <div style="margin-top:20px;">
+                <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Reglas por usuario o rol</div>
+                <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-bottom:10px;" data-i18n-html>
+                    Se aplica el % <strong>MAYOR</strong> entre la regla del usuario y la de su rol (no se suman).
+                </div>
+                <div id="dp-reglas"></div>
+                <button class="btn-secondary" type="button" onclick="agregarReglaDP()"
+                        style="margin-top:8px;padding:7px 14px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;background: var(--sup, #fff);cursor:pointer;font-size:13px;font-weight:600;">
+                    + Agregar línea
+                </button>
+            </div>
+
+            <div style="margin-top:24px;">
+                <div style="font-size:14px;font-weight:700;margin-bottom:4px;">Productos bonificados (salen $0 con el ticket)</div>
+                <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-bottom:10px;">
+                    Cupo <strong>global</strong>: cada empleado puede consumir estas cantidades sin cargo,
+                    por día, semana o mes. También se pueden elegir <strong>Menús</strong>. Superado el cupo
+                    (o para productos fuera de la lista) se aplica el % de descuento de arriba.
+                </div>
+                <div id="dp-bonif"></div>
+                <button class="btn-secondary" type="button" onclick="agregarBonifDP()"
+                        style="margin-top:8px;padding:7px 14px;border: 1px solid var(--bd-3, #d1d5db);border-radius:8px;background: var(--sup, #fff);cursor:pointer;font-size:13px;font-weight:600;">
+                    + Agregar bonificado
+                </button>
+            </div>
+
+            <div class="cfg-actions" id="descpersonal-actions">
+                <button class="btn-save" onclick="guardarDescuentoPersonal()">Guardar cambios</button>
+                <span class="save-ok" id="ok-descpersonal">✓ Guardado</span>
+            </div>
+        </div>
+    </div>
+    </section>
+    <section class="cfg-grupo" id="grupo-accesos" hidden>
+        <h3 class="cfg-grupo-titulo">🔐 <span class="cfg-grupo-nombre">Accesos</span></h3>
+    <div class="cfg-section" id="sec-roles">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">🎭</span>
+            <span class="cfg-section-title">Roles y Permisos</span>
+        </div>
+        <div class="cfg-section-body">
+
+            <!-- ─── Roles ─── -->
+            <div class="roles-tab-panel active" id="rtab-roles">
+                <!-- Lista -->
+                <div class="roles-list-col">
+                    <button class="btn-new-role" onclick="nuevoRol()">＋ Nuevo rol</button>
+                    <div id="roles-list"></div>
+                </div>
+                <!-- Editor -->
+                <div class="roles-editor-col" id="roles-editor">
+                    <div class="editor-empty">
+                        <span class="editor-empty-icon">🎭</span>
+                        Seleccioná un rol para editarlo<br>o creá uno nuevo
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
     <div class="cfg-section" id="sec-edicion">
-        <div class="cfg-section-head" onclick="toggleSection('edicion')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">🔐</span>
             <span class="cfg-section-title">
                 Modo Edición
                 <span class="cfg-section-badge badge-off" id="badge-edicion">Inactivo</span>
             </span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <div class="edit-mode-info">
@@ -1604,40 +1654,23 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             </div>
         </div>
     </div>
-
-    <!-- ═══ 6. ROLES Y PERMISOS ════════════════════════════════ -->
-    <div class="cfg-section" id="sec-roles">
-        <div class="cfg-section-head" onclick="toggleSection('roles')">
-            <span class="cfg-section-icon">🎭</span>
-            <span class="cfg-section-title">Roles y Permisos</span>
-            <span class="cfg-section-arrow">›</span>
+    <div class="cfg-section" id="sec-actividad" style="display:none;">
+        <div class="cfg-section-head">
+            <span class="cfg-section-icon">📜</span>
+            <span class="cfg-section-title">Registro de actividad</span>
         </div>
-        <div class="cfg-section-body" style="padding-bottom:0;">
-
-            <!-- ─── Roles ─── -->
-            <div class="roles-tab-panel active" id="rtab-roles">
-                <!-- Lista -->
-                <div class="roles-list-col">
-                    <button class="btn-new-role" onclick="nuevoRol()">＋ Nuevo rol</button>
-                    <div id="roles-list"></div>
-                </div>
-                <!-- Editor -->
-                <div class="roles-editor-col" id="roles-editor">
-                    <div class="editor-empty">
-                        <span class="editor-empty-icon">🎭</span>
-                        Seleccioná un rol para editarlo<br>o creá uno nuevo
-                    </div>
-                </div>
-            </div>
-
+        <div class="cfg-section-body">
+            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;">Quién entró, quién cambió usuarios, permisos, contraseñas o la configuración, y quién exportó o tocó la base de datos. También lo que hizo el soporte de Chief Point dentro de tu local. Este registro no se puede modificar ni borrar.</p>
+            <div id="actividad-cont"></div>
         </div>
     </div>
-
+    </section>
+    <section class="cfg-grupo" id="grupo-pantallas" hidden>
+        <h3 class="cfg-grupo-titulo">🖥️ <span class="cfg-grupo-nombre">Pantallas</span></h3>
     <div class="cfg-section" id="sec-dashboard">
-        <div class="cfg-section-head" onclick="toggleSection('dashboard')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">⚙️</span>
             <span class="cfg-section-title">Dashboard</span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
             <div class="dash-cfg-tabs">
@@ -1651,184 +1684,16 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
             <div id="dash-cfg-plantillas" style="display:none;"></div>
         </div>
     </div>
-
-    <div class="cfg-section" id="sec-facturacion" style="display:none;">
-        <div class="cfg-section-head" onclick="toggleSection('facturacion')">
-            <span class="cfg-section-icon">📅</span>
-            <span class="cfg-section-title">
-                Período de facturación salarial
-                <span class="cfg-section-badge badge-off" id="badge-facturacion">Día 1</span>
-            </span>
-            <span class="cfg-section-arrow">›</span>
-        </div>
-        <div class="cfg-section-body">
-            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;">
-                Define el día del mes en que comienza el período de facturación salarial.
-                El período cierra el día anterior al inicio del mes siguiente.<br>
-                <strong>Ejemplo:</strong> día 26 → el período de Mayo va del 26 de Abril al 25 de Mayo.
-            </p>
-            <div class="cfg-grid" style="margin-top:18px;">
-                <div class="cfg-field">
-                    <label class="cfg-label">Día de inicio del período</label>
-                    <input class="cfg-input" type="number" id="fact-dia"
-                           min="1" max="28" step="1" placeholder="1"
-                           style="max-width:120px;">
-                    <span class="cfg-hint">Valor entre 1 y 28. Con valor 1 el período coincide con el mes calendario.</span>
-                </div>
-            </div>
-            <div class="cfg-actions">
-                <button class="btn-save" onclick="guardarPeriodoFacturacion()">Guardar cambios</button>
-                <span class="save-ok" id="ok-facturacion">✓ Guardado</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="cfg-section" id="sec-corte" style="display:none;">
-        <div class="cfg-section-head" onclick="toggleSection('corte')">
-            <span class="cfg-section-icon">🌙</span>
-            <span class="cfg-section-title">
-                Horario de cierre de turno
-                <span class="cfg-section-badge badge-off" id="badge-corte">06:00</span>
-            </span>
-            <span class="cfg-section-arrow">›</span>
-        </div>
-        <div class="cfg-section-body">
-            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;" data-i18n-html>
-                Define la hora a partir de la cual comienza un nuevo día de turno.
-                Los fichajes realizados <em>antes</em> de este horario se agrupan con el turno del día anterior.<br>
-                <strong>Ejemplo:</strong> con corte a las 06:00, un fichaje a la 01:30 del domingo se contabiliza como turno del sábado.
-            </p>
-
-            <div class="cfg-grid" style="margin-top:18px;">
-                <div class="cfg-field">
-                    <label class="cfg-label">Zona horaria del restaurante</label>
-                    <select class="cfg-input" id="cfg-zona" onchange="actualizarPreviewZona()">
-                        <optgroup label="Europa">
-                            <option value="Europe/Madrid">España (Madrid)</option>
-                            <option value="Atlantic/Canary">España (Islas Canarias)</option>
-                            <option value="Europe/Lisbon">Portugal (Lisboa)</option>
-                            <option value="Europe/London">Reino Unido (Londres)</option>
-                            <option value="Europe/Dublin">Irlanda (Dublín)</option>
-                            <option value="Europe/Paris">Francia (París)</option>
-                            <option value="Europe/Brussels">Bélgica (Bruselas)</option>
-                            <option value="Europe/Amsterdam">Países Bajos (Ámsterdam)</option>
-                            <option value="Europe/Luxembourg">Luxemburgo</option>
-                            <option value="Europe/Berlin">Alemania (Berlín)</option>
-                            <option value="Europe/Zurich">Suiza (Zúrich)</option>
-                            <option value="Europe/Vienna">Austria (Viena)</option>
-                            <option value="Europe/Rome">Italia (Roma)</option>
-                            <option value="Europe/Malta">Malta</option>
-                            <option value="Europe/Copenhagen">Dinamarca (Copenhague)</option>
-                            <option value="Europe/Oslo">Noruega (Oslo)</option>
-                            <option value="Europe/Stockholm">Suecia (Estocolmo)</option>
-                            <option value="Europe/Helsinki">Finlandia (Helsinki)</option>
-                            <option value="Europe/Warsaw">Polonia (Varsovia)</option>
-                            <option value="Europe/Prague">Chequia (Praga)</option>
-                            <option value="Europe/Budapest">Hungría (Budapest)</option>
-                            <option value="Europe/Athens">Grecia (Atenas)</option>
-                            <option value="Europe/Bucharest">Rumanía (Bucarest)</option>
-                            <option value="Europe/Sofia">Bulgaria (Sofía)</option>
-                        </optgroup>
-                        <optgroup label="América">
-                            <option value="America/Argentina/Buenos_Aires">Argentina (Buenos Aires)</option>
-                            <option value="America/Montevideo">Uruguay (Montevideo)</option>
-                            <option value="America/Santiago">Chile (Santiago)</option>
-                            <option value="America/Sao_Paulo">Brasil (São Paulo)</option>
-                            <option value="America/Bogota">Colombia (Bogotá)</option>
-                            <option value="America/Lima">Perú (Lima)</option>
-                            <option value="America/Mexico_City">México (Ciudad de México)</option>
-                            <option value="America/New_York">EE.UU. (Nueva York)</option>
-                        </optgroup>
-                        <optgroup label="Otros">
-                            <option value="UTC">UTC (sin horario de verano)</option>
-                        </optgroup>
-                    </select>
-                    <span class="cfg-hint">Define qué es “hoy” en los informes, la caja y los fichajes. El horario de verano se aplica solo.</span>
-                    <div class="hora-corte-preview" id="zona-preview">🕐 —</div>
-                </div>
-                <div class="cfg-field">
-                    <label class="cfg-label">Hora de corte del turno</label>
-                    <div style="display:flex;align-items:center;gap:10px;">
-                        <input class="cfg-input" type="number" id="corte-hora"
-                               min="0" max="23" step="1" value="6"
-                               style="max-width:90px;"
-                               oninput="actualizarPreviewCorte()">
-                        <span style="font-size:13px;color: var(--tx-4, #9ca3af);">:00 hs</span>
-                    </div>
-                    <span class="cfg-hint">Entre 0 y 23. Recomendado: 4–6 hs para restaurantes con cierre tardío.</span>
-                    <div class="hora-corte-preview" id="corte-preview">🌙 Corte a las 06:00 hs</div>
-                </div>
-            </div>
-
-            <!-- Acciones automáticas al corte -->
-            <div style="margin-top:24px;padding-top:16px;border-top: 1px solid var(--bd-4, #f0f0f0);">
-                <div style="font-size:11px;font-weight:800;color: var(--tx-4, #9ca3af);text-transform:uppercase;letter-spacing:.6px;margin-bottom:2px;">
-                    Acciones automáticas al horario de corte
-                </div>
-                <div style="font-size:12px;color: var(--tx-4, #9ca3af);margin-bottom:12px;">
-                    Si están activas, el sistema ejecutará estas acciones cada día al llegar al horario de corte.
-                </div>
-
-                <label class="toggle-row" onclick="event.preventDefault(); toggleCheck('corte-cierra-fichajes')">
-                    <div class="toggle-wrap">
-                        <input type="checkbox" id="corte-cierra-fichajes">
-                        <span class="toggle-slider"></span>
-                    </div>
-                    <div class="toggle-text">
-                        <div class="toggle-label">Cerrar fichajes activos</div>
-                        <div class="toggle-desc">
-                            Cierra automáticamente todos los fichajes abiertos al llegar a la hora de corte.
-                            Útil para evitar que queden turnos sin cerrar de la noche anterior.
-                        </div>
-                    </div>
-                </label>
-
-                <label class="toggle-row" onclick="event.preventDefault(); toggleCheck('corte-cierra-caja')">
-                    <div class="toggle-wrap">
-                        <input type="checkbox" id="corte-cierra-caja">
-                        <span class="toggle-slider"></span>
-                    </div>
-                    <div class="toggle-text">
-                        <div class="toggle-label">Cerrar caja activa</div>
-                        <div class="toggle-desc">
-                            Cierra automáticamente la caja si está abierta al llegar a la hora de corte.
-                        </div>
-                    </div>
-                </label>
-            </div>
-
-            <div class="cfg-actions" id="corte-actions">
-                <button class="btn-save" id="btn-save-corte" onclick="guardarCorteHorario()">Guardar cambios</button>
-                <span class="save-ok" id="ok-corte">✓ Guardado</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- ═══ REGISTRO DE ACTIVIDAD (hardening caso 8) ═════════════ -->
-    <!-- Quién hizo qué en este local (ingresos, usuarios, permisos, base de datos, y lo que hizo
-         el super-admin adentro). Sólo dueño y gerentes. No se edita ni se borra. Lo arma
-         js/registro-actividad.js (el mismo componente que la consola del super-admin). -->
-    <div class="cfg-section" id="sec-actividad" style="display:none;">
-        <div class="cfg-section-head" onclick="toggleSection('actividad')">
-            <span class="cfg-section-icon">📜</span>
-            <span class="cfg-section-title">Registro de actividad</span>
-            <span class="cfg-section-arrow">›</span>
-        </div>
-        <div class="cfg-section-body">
-            <p style="font-size:13px;color: var(--tx-3, #6b7280);margin-top:14px;line-height:1.6;">Quién entró, quién cambió usuarios, permisos, contraseñas o la configuración, y quién exportó o tocó la base de datos. También lo que hizo el soporte de Chief Point dentro de tu local. Este registro no se puede modificar ni borrar.</p>
-            <div id="actividad-cont"></div>
-        </div>
-    </div>
-
-    <!-- ═══ 9. BASE DE DATOS (oculta sin modo edición) ══════════ -->
+    </section>
+    <section class="cfg-grupo" id="grupo-datos" hidden>
+        <h3 class="cfg-grupo-titulo">🗄️ <span class="cfg-grupo-nombre">Datos</span></h3>
     <div class="cfg-section" id="sec-bbdd" style="display:none;">
-        <div class="cfg-section-head" onclick="toggleSection('bbdd')">
+        <div class="cfg-section-head">
             <span class="cfg-section-icon">🗄️</span>
             <span class="cfg-section-title">
                 Base de Datos
                 <span class="cfg-section-badge badge-hidden">Solo modo edición</span>
             </span>
-            <span class="cfg-section-arrow">›</span>
         </div>
         <div class="cfg-section-body">
 
@@ -1856,7 +1721,9 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 
         </div>
     </div>
-    </div><!-- /cfg-acordeon -->
+    </section>
+    </div>
+    </div>
 
 </div>
 
@@ -2638,20 +2505,58 @@ window.addEventListener('beforeunload', (e) => {
     if (_rolTieneCambios()) { e.preventDefault(); e.returnValue = ''; }
 });
 
-function toggleSection(id) {
-    // No dejar cambiar de sección con cambios de rol sin guardar (sin confirmar antes).
-    if (!_descartarCambiosRol()) return;
-    const sec = document.getElementById('sec-' + id);
-    if (!sec) return;
-    const yaAbierta = sec.classList.contains('open');
-    // Single-open: cerrar las demás (master-detail, una sola a la vez)
-    document.querySelectorAll('#cfg-acordeon .cfg-section.open')
-            .forEach(s => s.classList.remove('open'));
-    if (!yaAbierta) {
-        sec.classList.add('open');
-        _cargarSeccionLazy(id);
-    }
+// ── Índice + grupos (2026-11-30) ─────────────────────────────
+// Un grupo a la vista; cada tarjeta es una `.cfg-section` (`sec-<clave>`) y carga sus datos
+// la primera vez que su grupo se muestra (_cargarSeccionLazy). Cada grupo tiene su dirección
+// (`#skat`, `#personal`…) para que los avisos lleven directo; las viejas siguen andando.
+const HASH_VIEJO = { dashboard: 'pantallas', roles: 'accesos', corte: 'restaurante',
+                     legal: 'skat', impuestos: 'skat', facturacion: 'personal' };
+let _grupoActual = null;
+function _tarjetasVisibles(g) {
+    return [...document.querySelectorAll('#grupo-' + g + ' > .cfg-section')]
+        .filter(s => s.style.display !== 'none');
 }
+// Un grupo sin ninguna tarjeta para este usuario no aparece en el índice.
+function pintarIndice() {
+    document.querySelectorAll('#cfg-indice [data-grupo]').forEach(a => {
+        a.hidden = _tarjetasVisibles(a.dataset.grupo).length === 0;
+    });
+    document.querySelectorAll('#cfg-indice-movil option').forEach(o => {
+        o.hidden = o.disabled = _tarjetasVisibles(o.value).length === 0;
+    });
+    if (_grupoActual && !_tarjetasVisibles(_grupoActual).length) mostrarGrupo(_primerGrupoVisible());
+}
+function _primerGrupoVisible() {
+    const a = [...document.querySelectorAll('#cfg-indice [data-grupo]')].find(x => !x.hidden);
+    return a ? a.dataset.grupo : 'restaurante';
+}
+function _grupoDelHash() {
+    const h = (location.hash || '').slice(1);
+    return HASH_VIEJO[h] || h || 'restaurante';
+}
+function mostrarGrupo(g) {
+    if (!document.getElementById('grupo-' + g) || !_tarjetasVisibles(g).length) g = _primerGrupoVisible();
+    // No dejar cambiar de grupo con cambios de rol sin guardar (sin confirmar antes).
+    if (_grupoActual && g !== _grupoActual && !_descartarCambiosRol()) {
+        document.getElementById('cfg-indice-movil').value = _grupoActual;
+        return;
+    }
+    _grupoActual = g;
+    document.querySelectorAll('.cfg-grupo').forEach(s => { s.hidden = s.id !== 'grupo-' + g; });
+    document.querySelectorAll('#cfg-indice [data-grupo]').forEach(a => a.classList.toggle('activo', a.dataset.grupo === g));
+    document.getElementById('cfg-indice-movil').value = g;
+    if (location.hash !== '#' + g) history.replaceState(null, '', '#' + g);
+    _tarjetasVisibles(g).forEach(s => _cargarSeccionLazy(s.id.slice(4)));
+}
+// Lleva a una tarjeta: muestra su grupo y la trae a la vista.
+function irATarjeta(id) {
+    const s = document.getElementById('sec-' + id);
+    if (!s) return;
+    const g = s.closest('.cfg-grupo');
+    if (g) mostrarGrupo(g.id.slice(6));
+    s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+window.addEventListener('hashchange', () => mostrarGrupo(_grupoDelHash()));
 
 // ── Período de facturación (carga desde API) ─────────────────
 async function cargarPeriodoFacturacion() {
@@ -3026,6 +2931,8 @@ function actualizarEstadoEdicion() {
         secBBDD.style.display = 'none';
         document.documentElement.classList.remove('edit-mode');
     }
+    // El grupo "Datos" sólo tiene la base: aparece y desaparece con el modo edición.
+    if (typeof pintarIndice === 'function' && document.readyState !== 'loading') pintarIndice();
 }
 
 function abrirModalEdicion() {
@@ -3363,8 +3270,8 @@ document.addEventListener('DOMContentLoaded', () => {
     cargarSeccionMoneda();      // badge + form de moneda (config coalescido)
     cargarSeccionImpuestos();   // badge + form de impuestos (config coalescido)
     // Roles, Dashboard y Descuento personal se cargan al abrir su sección (lazy, ver toggleSection)
-    const _initSection = (location.hash === '#dashboard') ? 'dashboard' : 'restaurante';
-    toggleSection(_initSection);
+    pintarIndice();
+    mostrarGrupo(_grupoDelHash());
 });
 
 

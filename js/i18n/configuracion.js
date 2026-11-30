@@ -1,4 +1,16 @@
 I18N.agregar({
+    // Índice y grupos (2026-11-30)
+    "El restaurante": ["The restaurant", "Restauranten"],
+    "Ventas y Skat": ["Sales and Skat", "Salg og Skat"],
+    "Personal": ["Staff", "Personale"],
+    "Accesos": ["Access", "Adgang"],
+    "Pantallas": ["Screens", "Skærme"],
+    "Datos": ["Data", "Data"],
+    "Zona horaria y cierre del día": ["Time zone and end of day", "Tidszone og dagens afslutning"],
+    "Datos de la empresa": ["Company details", "Virksomhedsoplysninger"],
+    "Moms y moneda": ["VAT (moms) and currency", "Moms og valuta"],
+    "Período de nómina": ["Payroll period", "Lønperiode"],
+    "Grupos de configuración": ["Settings groups", "Indstillingsgrupper"],
     "Restaurante — Configuración de sistema": ["Restaurant — System settings", "Restaurant — Systemindstillinger"],
     "Personalizá los datos y preferencias del sistema": ["Customise the system's data and preferences", "Tilpas systemets data og præferencer"],
     "Define la hora a partir de la cual comienza un nuevo día de turno. Los fichajes realizados <em>antes</em> de este horario se agrupan con el turno del día anterior.<br> <strong>Ejemplo:</strong> con corte a las 06:00, un fichaje a la 01:30 del domingo se contabiliza como turno del sábado.": ["Sets the time from which a new shift day begins. Clock-ins made <em>before</em> this time are grouped with the previous day's shift.<br> <strong>Example:</strong> with a cut-off at 06:00, a clock-in at 01:30 on Sunday counts as Saturday's shift.", "Angiver det tidspunkt, hvor en ny vagtdag begynder. Stemplinger <em>før</em> dette tidspunkt grupperes med den foregående dags vagt.<br> <strong>Eksempel:</strong> med skæringstid kl. 06:00 tæller en stempling kl. 01:30 søndag som lørdagens vagt."],
