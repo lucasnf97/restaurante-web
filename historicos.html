@@ -237,6 +237,10 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 .hm-cell:hover { transform:scale(1.1); box-shadow:0 2px 8px rgba(0,0,0,.18); z-index:2; }
 .hm-cell.hm-sel { border-color: var(--ac, #4f46e5); box-shadow:0 0 0 1px #4f46e5; z-index:1; }
 .hm-cell-empty { background: var(--sup-2, #f9fafb); color:transparent; }
+/* Cabeceras que eligen la fila (hora) o la columna (día) entera (dueño, 2026-11-30) */
+.hm-cab { cursor:pointer; border-radius:4px; }
+.hm-cab:hover, .hm-cab:focus-visible { color: var(--tx-ac, #4f46e5); background: var(--ac-sf, #eef2ff); outline:none; }
+.hm-cab.hm-cab-sel { color: var(--tx-ac, #4f46e5); text-decoration:underline; text-underline-offset:3px; }
 .hm-gap {
     grid-column:1/-1; height:12px; display:flex; align-items:center;
     justify-content:center; color: var(--tx-6, #d1d5db); font-size:10px; letter-spacing:3px;
@@ -369,7 +373,7 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
     <div class="chart-card">
         <div class="chart-top">
             <span class="section-title" style="font-size:15px;">🌡️ Mapa de calor de mesas</span>
-            <span class="hm-hint">💡 Clic en las celdas (de cualquiera de los dos mapas) para filtrar el análisis</span>
+            <span class="hm-hint">💡 Clic en una celda, en un día (columna entera) o en una hora (fila entera) para filtrar el análisis</span>
         </div>
         <div class="hm-controls">
             <div class="hm-scale-btns" id="hm-scale-btns"></div>
@@ -887,13 +891,18 @@ function renderCalor() {
     const grid = (modo) => {   // modo: 'cierres' | 'tiempo'
         let h = `<div class="hm-grid" style="grid-template-columns:44px repeat(7,58px);">`;
         h += `<div class="hm-cell-hora"></div>`;
-        HM_DIAS.forEach(d => h += `<div class="hm-cell-dia">${d}</div>`);
+        // Tocar un día elige toda su columna; tocar una hora, toda su fila (otra vez: la suelta).
+        HM_DIAS.forEach((d, i) => h += `<div class="hm-cell-dia hm-cab" data-hm-dia="${i}" role="button" tabindex="0"
+                title="${_t('Elegir todas las horas de este día')}" onclick="hmToggleGrupo('dia',${i})"
+                onkeydown="hmTeclaGrupo(event,'dia',${i})">${d}</div>`);
         let prev = null;
         HORAS.forEach(hora => {
             if (prev !== null && hora - prev > 1)
                 h += `<div class="hm-gap" title="Sin actividad entre ${String(prev+1).padStart(2,'0')}:00 y ${String(hora).padStart(2,'0')}:00">⋯</div>`;
             prev = hora;
-            h += `<div class="hm-cell-hora">${String(hora).padStart(2,'0')}:00</div>`;
+            h += `<div class="hm-cell-hora hm-cab" data-hm-hora="${hora}" role="button" tabindex="0"
+                       title="${_t('Elegir este horario en todos los días')}" onclick="hmToggleGrupo('hora',${hora})"
+                       onkeydown="hmTeclaGrupo(event,'hora',${hora})">${String(hora).padStart(2,'0')}:00</div>`;
             for (let dia = 0; dia < 7; dia++) {
                 const c = mapa[dia]?.[hora];
                 if (!c) { h += `<div class="hm-cell hm-cell-empty" style="cursor:default;"></div>`; continue; }
@@ -945,21 +954,47 @@ function renderCalor() {
         </div>
         <div class="hm-panel" id="hm-panel"></div>
     </div>`;
+    _hmPintarSel();
     renderPanelCalor();
 }
 
 function hmToggleCel(dia, hora) {
     const key = `${dia}-${hora}`;
     if (hmSel.has(key)) hmSel.delete(key); else hmSel.add(key);
-    // Reflejar la selección en AMBOS mapas sin re-renderizar todo
-    document.querySelectorAll(`.hm-cell[data-cel="${key}"]`)
-        .forEach(el => el.classList.toggle('hm-sel', hmSel.has(key)));
+    _hmPintarSel();
     renderPanelCalor();
+}
+
+// Una fila (todas las celdas de esa hora) o una columna (todas las horas de ese día). Si ya
+// estaban todas elegidas, las suelta; si no, las suma a lo que ya estaba elegido.
+function hmToggleGrupo(tipo, valor) {
+    const keys = hmData.filter(c => (tipo === 'dia' ? c.dia : c.hora) === valor).map(c => `${c.dia}-${c.hora}`);
+    if (!keys.length) return;
+    const todas = keys.every(k => hmSel.has(k));
+    keys.forEach(k => { if (todas) hmSel.delete(k); else hmSel.add(k); });
+    _hmPintarSel();
+    renderPanelCalor();
+}
+function hmTeclaGrupo(e, tipo, valor) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    hmToggleGrupo(tipo, valor);
+}
+
+// Refleja la selección en los TRES mapas sin re-renderizar: celdas y cabeceras completas.
+function _hmPintarSel() {
+    document.querySelectorAll('.hm-cell[data-cel]').forEach(el => el.classList.toggle('hm-sel', hmSel.has(el.dataset.cel)));
+    const completa = (tipo, v) => {
+        const keys = hmData.filter(c => (tipo === 'dia' ? c.dia : c.hora) === v).map(c => `${c.dia}-${c.hora}`);
+        return keys.length > 0 && keys.every(k => hmSel.has(k));
+    };
+    document.querySelectorAll('[data-hm-dia]').forEach(el => el.classList.toggle('hm-cab-sel', completa('dia', +el.dataset.hmDia)));
+    document.querySelectorAll('[data-hm-hora]').forEach(el => el.classList.toggle('hm-cab-sel', completa('hora', +el.dataset.hmHora)));
 }
 
 function hmLimpiarSel() {
     hmSel = new Set();
-    document.querySelectorAll('.hm-cell.hm-sel').forEach(el => el.classList.remove('hm-sel'));
+    _hmPintarSel();
     renderPanelCalor();
 }
 
