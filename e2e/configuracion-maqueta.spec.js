@@ -334,4 +334,20 @@ test.describe("Configuración: cambios sin guardar", () => {
     await cartel(page).getByRole("button", { name: "Volver" }).click();
     await expect(page.locator("#re-nombre")).toHaveValue("Mozo de salón");
   });
+
+  test("roles: Ok guarda el rol y pasa al que tocaste", async ({ page }) => {
+    const ROLES = [
+      { id: 1, nombre: "Mozo", descripcion: "", permisos: {}, es_sistema: false, pantalla_default: "dashboard" },
+      { id: 2, nombre: "Cocina", descripcion: "", permisos: {}, es_sistema: false, pantalla_default: "dashboard" },
+    ];
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: { ...CON_TEL, "/roles": ROLES }, hash: "#accesos" });
+    await page.locator(".role-item", { hasText: "Mozo" }).click();
+    await page.fill("#re-nombre", "Mozo de salón");
+    await page.locator(".role-item", { hasText: "Cocina" }).click();
+    await cartel(page).getByRole("button", { name: "Ok" }).click();
+    await expect.poll(() => pedidos.filter((p) => p.metodo === "PATCH" && p.ruta === "/roles/1")
+      .map((p) => p.cuerpo.nombre)).toEqual(["Mozo de salón"]);
+    await expect(page.locator("#re-nombre")).toHaveValue("Cocina");
+    await expect(cartel(page)).toBeHidden();
+  });
 });
