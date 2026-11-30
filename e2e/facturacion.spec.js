@@ -1,5 +1,6 @@
 // @ts-check
-// Facturación y Estadísticas: la pantalla donde el dueño mira el mes cerrado.
+// Facturación del mes (analisis-mes.html; estadisticas.html redirige ahí desde 2026-11-30):
+// la pantalla donde el dueño mira el mes cerrado.
 // Lo que se prueba es que los números CUADREN entre sí — que el detalle sume lo
 // que dice la tarjeta— y que el resultado del mes salga de sus partes.
 //
@@ -9,7 +10,7 @@ const { test, expect } = require("./sesion");
 
 /** Abre la pantalla y espera a que el mes esté cargado. */
 const irAFacturacion = async (page) => {
-  await page.goto("/estadisticas.html");
+  await page.goto("/analisis-mes.html");
   await expect.poll(() => page.evaluate(() =>
     (typeof datosMes !== "undefined" && datosMes) ? 1 : 0),
     { timeout: 30_000 }).toBe(1);

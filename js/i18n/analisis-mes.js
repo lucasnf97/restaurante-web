@@ -1,6 +1,9 @@
 I18N.agregar({
+    "Restaurante — Facturación del mes": ["Restaurant — Monthly revenue", "Restaurant — Månedens omsætning"],
     "Restaurante — Análisis de Mes en Curso": ["Restaurant — Current Month Analysis", "Restaurant — Analyse af indeværende måned"],
     "Análisis de Mes en Curso": ["Current Month Analysis", "Analyse af indeværende måned"],
+    "📊 Facturación del mes": ["📊 Monthly revenue", "📊 Månedens omsætning"],
+    "Facturación del mes": ["Monthly revenue", "Månedens omsætning"],
     "Volver a Estadísticas": ["Back to Statistics", "Tilbage til statistik"],
     "sube": ["rising", "stigende"],
     "baja": ["falling", "faldende"],

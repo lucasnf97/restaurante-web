@@ -44,3 +44,28 @@ test.describe("Estadísticas: pestañas y menú", () => {
     await expect(page.locator('#sidebar-panel a[href="estadisticas.html"]')).toHaveCount(0);
   });
 });
+
+// ── Tarea 8: Facturación del mes = Resumen + Análisis de mes ─────────────────────
+test.describe("Estadísticas: Facturación del mes", () => {
+  test("estadisticas.html lleva a Facturación del mes", async ({ page }) => {
+    await abrir(page, "estadisticas.html?x=1");
+    await expect(page).toHaveURL(/\/analisis-mes\.html\?x=1$/);
+    await expect(page.locator(".page-header h2")).toHaveText("📊 Facturación del mes");
+  });
+
+  test("Facturación del mes no repite tarjetas", async ({ page }) => {
+    await abrir(page, "analisis-mes.html");
+    const titulos = await page.locator(".section-title:visible, .bill-label:visible").allInnerTexts();
+    const vistos = new Set();
+    const repetidos = titulos.map((t) => t.trim()).filter((t) => t && (vistos.has(t) || !vistos.add(t)));
+    expect(titulos.length).toBeGreaterThan(3);
+    expect(repetidos).toEqual([]);
+  });
+
+  test("Gastos vs Ventas sólo en Históricos", async ({ page }) => {
+    await abrir(page, "analisis-mes.html");
+    await expect(page.getByText("Gastos vs Ventas")).toHaveCount(0);
+    await abrir(page, "historicos.html");
+    await expect(page.getByText("Gastos vs Ventas")).toHaveCount(1);
+  });
+});

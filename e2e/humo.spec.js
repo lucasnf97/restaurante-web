@@ -25,7 +25,7 @@ const ROL = {
 const PAGINAS = [
   "analisis-mes.html", "cadena-personal.html", "cadena.html", "caja.html",
   "clientes.html", "cocina.html", "configuracion-usuario.html", "configuracion.html",
-  "dashboard.html", "documentos.html", "estadisticas-personal.html", "estadisticas.html",
+  "dashboard.html", "documentos.html", "estadisticas-personal.html",
   "facturas.html", "fichajes.html", "historicos.html", "horarios.html",
   "importar-ventas.html", "index.html", "mensajes.html", "mesas.html", "online.html",
   "preview-dashboard.html", "privacidad.html", "productos.html", "reserva.html",

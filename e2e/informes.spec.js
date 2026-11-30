@@ -51,7 +51,7 @@ test.describe("Las pantallas no se contradicen", () => {
     const desdeAnalisis = await page.evaluate(async ({ y, m }) =>
       api.get(`/reportes/facturacion-mes?year=${y}&month=${m}`), mes);
 
-    await irA(page, "estadisticas.html");
+    await irA(page, "analisis-mes.html");
     const desdeFacturacion = await page.evaluate(async ({ y, m }) =>
       apiFetch(`/reportes/facturacion-mes?year=${y}&month=${m}`), mes);
 
