@@ -477,3 +477,77 @@ test.describe("Configuración: otros hallazgos de la revisión", () => {
     expect(m.sw).toBeLessThanOrEqual(m.iw);
   });
 });
+
+// ── Flatpay (2026-12-02): código, terminales con nombre y «Probar conexión» ────────────────
+const FLATPAY = {
+  key: "flatpay", nombre: "Flatpay (terminal de tarjeta)", integrado: true, elige_dispositivo: true,
+  devoluciones: true, verificable: true,
+  campos: [
+    { key: "guid", label: "Código de Flatpay (GUID)", tipo: "password", requerido: true },
+    { key: "idioma", label: "Idioma de la terminal", tipo: "select", default: "da_DK",
+      opciones: [{ v: "da_DK", l: "Danés" }, { v: "en_GB", l: "Inglés" }] },
+    { key: "terminales", label: "Terminales", tipo: "terminales", default: [] },
+  ],
+};
+const PROBAR_OK = {
+  ok: true, api: true, mensaje: "Conexión correcta: 2 terminal(es), 1 conectada(s).",
+  terminales: [{ id: "111", nombre: "Terminal 111", conectado: true },
+               { id: "222", nombre: "Terminal 222", conectado: false }],
+};
+const fp = (config = {}, probar = PROBAR_OK) => ({
+  ...SKAT_OK, "/datafono/proveedores": [...PROVEEDORES, FLATPAY], "/datafono/probar": probar,
+  "/datafono/config": { proveedor: "flatpay", compartido: false,
+                        config: { guid: "__GUARDADO__", idioma: "da_DK", terminales: [], ...config } },
+});
+
+test.describe("Configuración: Flatpay", () => {
+  test("código enmascarado, sin cobro de prueba y con «Probar conexión»", async ({ page }) => {
+    await abrir(page, "configuracion.html", { respuestas: fp(), hash: "#skat" });
+    await expect(page.locator("#df-c-guid")).toHaveAttribute("type", "password");
+    await expect(page.locator("#df-c-guid")).toHaveValue("__GUARDADO__");
+    await expect(page.locator("#df-probar-conexion")).toBeVisible();
+    await expect(page.locator("#df-probar")).toBeHidden();
+    await expect(page.locator("#df-compartido-wrap")).toBeHidden();
+  });
+
+  test("«Probar conexión» lista las terminales; se nombran y se guardan", async ({ page }) => {
+    const { pedidos } = await abrir(page, "configuracion.html", { respuestas: fp(), hash: "#skat" });
+    await page.locator("#df-probar-conexion").click();
+    const filas = page.locator("#df-terminales [data-terminal]");
+    await expect(filas).toHaveCount(2);
+    await expect(filas.nth(0)).toContainText("111");
+    await expect(filas.nth(0)).toContainText("Conectada");
+    await expect(filas.nth(1)).toContainText("Desconectada");
+    await expect(page.locator("#df-estado")).toContainText("Conexión correcta");
+    const probar = pedidos.find((p) => p.ruta === "/datafono/probar");
+    expect(probar.cuerpo.proveedor).toBe("flatpay");
+    expect(probar.cuerpo.config.guid).toBe("__GUARDADO__");
+    await filas.nth(0).locator("input").fill("Barra");
+    await filas.nth(1).locator("input").fill("Terraza");
+    await page.locator("#pd-tarjeta .btn-primary").click();
+    await expect.poll(() => pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/datafono/config").length)
+      .toBe(1);
+    const put = pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/datafono/config").pop();
+    expect(put.cuerpo.proveedor).toBe("flatpay");
+    expect(put.cuerpo.config.guid).toBe("__GUARDADO__");
+    expect(put.cuerpo.config.idioma).toBe("da_DK");
+    expect(put.cuerpo.config.terminales).toEqual([{ id: "111", nombre: "Barra" }, { id: "222", nombre: "Terraza" }]);
+  });
+
+  test("las terminales ya nombradas se ven al abrir", async ({ page }) => {
+    await abrir(page, "configuracion.html",
+      { respuestas: fp({ terminales: [{ id: "111", nombre: "Barra" }] }), hash: "#skat" });
+    const filas = page.locator("#df-terminales [data-terminal]");
+    await expect(filas).toHaveCount(1);
+    await expect(filas.nth(0).locator("input")).toHaveValue("Barra");
+  });
+
+  test("sin conexión con Flatpay muestra el mensaje", async ({ page }) => {
+    await abrir(page, "configuracion.html", { hash: "#skat", respuestas: fp({}, {
+      ok: false, api: false, terminales: [],
+      mensaje: "Flatpay no responde. Revisá la conexión a internet y probá de nuevo en un rato." }) });
+    await page.locator("#df-probar-conexion").click();
+    await expect(page.locator("#df-estado")).toContainText("Flatpay no responde");
+    await expect(page.locator("#df-terminales [data-terminal]")).toHaveCount(0);
+  });
+});

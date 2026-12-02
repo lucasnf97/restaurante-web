@@ -8,7 +8,8 @@
 //     respuestas: { "/config/sistema": CONFIG_DK.sistema }, rol: "admin", hash: "#skat" });
 //
 // - `respuestas`: ruta SIN query → objeto, o función (pedido) => objeto. Lo que no esté: [] a los
-//   GET y {} al resto (como el humo de Pages, tools/humo-ci.js).
+//   GET y {} al resto (como el humo de Pages, tools/humo-ci.js). Un error se contesta con
+//   `{ __estado: 409, cuerpo: { detail: ... } }`.
 // - `pedidos`: cada pedido que hizo la página ({ metodo, ruta, cuerpo }), para comprobar lo que
 //   manda al guardar.
 // - Un error de JavaScript en la página hace fallar la prueba (si no, un script roto se ve como
@@ -48,6 +49,11 @@ async function abrir(page, archivo, { respuestas = {}, rol = "admin", hash = "",
     let r0 = respuestas[ruta] ?? respuestas[ruta + "/"];
     if (typeof r0 === "function") r0 = r0({ metodo: req.method(), ruta, query: url.search, cuerpo });
     const body = r0 !== undefined ? r0 : (req.method() === "GET" ? [] : {});
+    // Una respuesta de error: { __estado: 409, cuerpo: { detail: ... } }.
+    if (body && typeof body === "object" && body.__estado) {
+      return r.fulfill({ status: body.__estado, contentType: "application/json",
+                         body: JSON.stringify(body.cuerpo || {}) });
+    }
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
   // Lo que no es la API ni el sitio (fuentes, CDN): se corta.

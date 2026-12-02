@@ -42,6 +42,14 @@
         .stat-value { font-size: 28px; font-weight: 700; color: var(--tx, #1a1a2e); }
         .stat-value.green { color: var(--ok-tx-2, #16a34a); }
         .historial-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        /* Cobros con tarjeta sin resolver (Flatpay, 2026-12-02) */
+        .df-sr { border: 1px solid #f59e0b; background: var(--sup, #fff); border-radius: 12px; padding: 16px; margin-bottom: 24px; }
+        .df-sr-ayuda { font-size: 13px; color: var(--tx-3, #6b7280); margin: -8px 0 12px; line-height: 1.5; }
+        .df-sr-fila { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--bd, #e5e7eb); }
+        .df-sr-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--tx-2, #374151); }
+        .df-sr-info b { font-size: 14px; color: var(--tx, #1a1a2e); }
+        .df-sr-motivo { color: #b45309; font-weight: 600; }
+        .df-sr-acc { display: flex; flex-wrap: wrap; gap: 8px; }
         .historial-header h3 { font-size: 16px; font-weight: 700; color: var(--tx, #1a1a2e); }
         .filtros { background: var(--sup, white); border-radius: 12px; padding: 16px 20px; display: flex; gap: 12px; align-items: center; margin-bottom: 16px; box-shadow: var(--sh-1, 0 2px 8px rgba(0,0,0,0.06)); }
         .filtros input { padding: 8px 12px; border: 1.5px solid var(--bd-2, #e0e0e0); border-radius: 8px; font-size: 14px; outline: none; }
@@ -166,6 +174,13 @@
             <div class="stat-label">Total facturado hoy</div>
             <div class="stat-value green" id="stat-total">—</div>
         </div>
+    </div>
+
+    <div class="df-sr" id="df-sin-resolver" style="display:none;">
+        <div class="historial-header"><h3>💳 Cobros con tarjeta sin resolver</h3></div>
+        <p class="df-sr-ayuda">Cobros y devoluciones con tarjeta que la terminal hizo y que todavía no
+            quedaron registrados, o que hay que revisar. Mientras haya alguno, la caja no se cierra.</p>
+        <div id="df-sr-lista"></div>
     </div>
 
     <div class="historial-header"><h3>Historial de cierres</h3></div>
@@ -1001,6 +1016,7 @@ async function init() {
     document.getElementById("filtro-hasta").value = hoy;
     await Promise.all([cargarEstado(), cargarResumen(), cargarCierres()]);
     cajaMostrarInformeX();
+    dfCargarSinResolver();
     // Abrir/cerrar la caja desde otro terminal publica "pos": esta pantalla se actualiza sola.
     let _cajaEvT = null;
     suscribirEventos(["pos"], () => {
@@ -1766,9 +1782,24 @@ async function cerrarCaja() {
 
     const btn = document.getElementById("btn-cerrar");
     window.UI && UI.busy(btn, true, "Cerrando…");
+    const cuerpo = { retirado, retiro_notas: retiroNotas, efectivo_contado: contado, notas };
     try {
-        const res = await api.post("/caja/cerrar", {
-            retirado, retiro_notas: retiroNotas, efectivo_contado: contado, notas });
+        cajaCerradaOk(await api.post("/caja/cerrar", cuerpo));
+    } catch(err) {
+        if (err && err.status === 409 && err.detalle && err.detalle.codigo === "COBROS_TARJETA_SIN_RESOLVER") {
+            try { await cajaCerrarConCobrosSinResolver(err.detalle, cuerpo); }
+            catch (e2) { cajaAvisarError(e2); }
+        } else {
+            cajaAvisarError(err);
+        }
+    }
+    finally {
+        window.UI && UI.busy(btn, false);
+        await Promise.all([cargarEstado(), cargarResumen(), cargarCierres(), dfCargarSinResolver()]);
+    }
+}
+
+function cajaCerradaOk(res) {
         const r = res.arqueo || {};
         const dif = r.diferencia;
         alert(`Caja cerrada. Total del turno: ${simboloMoneda()} ${res.total.toFixed(2)}\n\n` +
@@ -1780,11 +1811,86 @@ async function cerrarCaja() {
         // Registro de ventas DK: los Z quedan guardados (columna "Informes Z" de abajo); sólo
         // salen por la impresora si el restaurante eligió la impresora de tickets.
         cajaImprimirInformes((res.informes_z || []).filter(z => z.impresion === "ticket"), "Z-rapport");
-    } catch(err) { cajaAvisarError(err); }
-    finally {
-        window.UI && UI.busy(btn, false);
-        await Promise.all([cargarEstado(), cargarResumen(), cargarCierres()]);
+}
+
+// ── Cobros con tarjeta sin resolver (Flatpay, 2026-12-02) ───────────────────
+// Lo que la terminal cobró o devolvió y no quedó registrado, lo que quedó «a revisar» y lo que
+// sigue en curso hace rato. Mientras haya algo, la API no cierra la caja (409); un dueño o un
+// gerente puede cerrarla igual escribiendo el motivo. Prefijo `df`: ver el aviso de `arq`.
+const DF_SR_MOTIVO = {
+    sin_pago: "Cobrado en la terminal, sin registrar el pago",
+    sin_registrar: "Devuelto en la terminal, sin registrar la devolución",
+    pendiente: "En curso: se resuelve solo",
+    revisar: "A revisar: no cuadra con lo que se pidió",
+};
+function dfEsc(v) {
+    return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function dfTarjeta(o) {
+    return [o.marca, o.pan ? "····" + String(o.pan).slice(-4) : ""].filter(Boolean).join(" ");
+}
+function dfTextoLista(ops) {
+    return (ops || []).map(o =>
+        `• Nº ${o.id} — ${o.tipo === "devolucion" ? _t("devolución") : _t("cobro")} ${arqMoneda(o.monto)}` +
+        (dfTarjeta(o) ? ` (${dfTarjeta(o)})` : "") + `: ${_t(DF_SR_MOTIVO[o.motivo] || o.motivo)}`).join("\n");
+}
+async function dfCargarSinResolver() {
+    const caja = document.getElementById("df-sin-resolver");
+    let lista = [];
+    try { lista = await api.get("/datafono/sin-resolver"); } catch (_) { lista = []; }
+    if (!Array.isArray(lista) || !lista.length) { caja.style.display = "none"; return; }
+    caja.style.display = "";
+    document.getElementById("df-sr-lista").innerHTML = lista.map(o => {
+        const propina = o.propina ? ` + ${arqMoneda(o.propina)} ${_t("de propina")}` : "";
+        const datos = [dfTarjeta(o), o.dispositivo ? `${_t("Terminal")} ${o.dispositivo}` : "",
+                       o.pedido_id ? `${_t("Cuenta")} #${o.pedido_id}` : "",
+                       o.creado_en ? formatTs(o.creado_en) : ""].filter(Boolean).join(" · ");
+        let acc = "";
+        if (o.motivo === "sin_registrar") {
+            acc += `<button class="btn btn-secondary" onclick="dfRegistrarDevolucion(${o.id})">Registrar devolución</button>`;
+        }
+        if (o.motivo !== "pendiente") {
+            acc += `<button class="btn btn-secondary" onclick="dfRevisado(${o.id})">Revisado…</button>`;
+        }
+        return `<div class="df-sr-fila" data-op="${o.id}">
+            <div class="df-sr-info">
+                <b>Nº ${o.id} · ${o.tipo === "devolucion" ? _t("Devolución") : _t("Cobro")} ${arqMoneda(o.monto)}${propina}</b>
+                <span>${dfEsc(datos)}</span>
+                <span class="df-sr-motivo">${dfEsc(_t(DF_SR_MOTIVO[o.motivo] || o.motivo))}${o.detalle ? " — " + dfEsc(o.detalle) : ""}</span>
+            </div>
+            <div class="df-sr-acc">${acc}</div>
+        </div>`;
+    }).join("");
+}
+async function dfRegistrarDevolucion(id) {
+    try {
+        const r = await api.post(`/datafono/operaciones/${id}/registrar-devolucion`, {});
+        alert(`Devolución registrada: ${r.numero_txt || ("#" + r.refund_id)}.`);
+    } catch (e) { alert("No se pudo registrar: " + ((e && e.message) || e)); }
+    await Promise.all([dfCargarSinResolver(), cargarCierres()]);
+}
+async function dfRevisado(id) {
+    const motivo = prompt("¿Por qué queda resuelto? Queda registrado quién lo marcó, cuándo y por qué.");
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) { alert("Escribí el motivo (5 letras como mínimo)."); return; }
+    try {
+        await api.post(`/datafono/operaciones/${id}/revisado`, { motivo: motivo.trim() });
+    } catch (e) { alert("No se pudo marcar: " + ((e && e.message) || e)); }
+    await dfCargarSinResolver();
+}
+async function cajaCerrarConCobrosSinResolver(det, cuerpo) {
+    const lista = dfTextoLista(det.operaciones);
+    const u = (typeof getUser === "function" && getUser()) || {};
+    if (u.rol !== "admin" && u.rol !== "gerente") {
+        alert(`${det.mensaje}\n\n${lista}\n\n` +
+              "Resolvelos en «Cobros con tarjeta sin resolver», o pedile a un gerente que cierre la caja igual.");
+        return;
     }
+    const motivo = prompt(`${det.mensaje}\n\n${lista}\n\n` +
+                          "Para cerrar igual, escribí el motivo (queda registrado):");
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) { alert("Escribí el motivo (5 letras como mínimo)."); return; }
+    cajaCerradaOk(await api.post("/caja/cerrar", { ...cuerpo, forzar_motivo: motivo.trim() }));
 }
 
 // ── ARQUEO DE CAJA ──────────────────────────────────────────────────────────

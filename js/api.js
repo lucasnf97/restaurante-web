@@ -532,8 +532,13 @@ async function apiFetch(endpoint, options = {}) {
                 // detail puede ser un array/objeto (422 de FastAPI) → legible, no "[object Object]"
                 let msg = err.detail;
                 if (Array.isArray(msg)) msg = msg.map(x => (x && x.msg) || JSON.stringify(x)).join(" · ");
-                else if (msg && typeof msg === "object") msg = JSON.stringify(msg);
-                throw new Error(msg || "Error en la API");
+                else if (msg && typeof msg === "object") msg = (msg.mensaje || JSON.stringify(msg));
+                // El código HTTP y el detalle tal cual, para las pantallas que reaccionan a un 409
+                // con datos (p. ej. COBROS_TARJETA_SIN_RESOLVER en Caja).
+                const e = new Error(msg || "Error en la API");
+                e.status = res.status;
+                e.detalle = err.detail;
+                throw e;
             }
 
             if (res.status === 204) return null;

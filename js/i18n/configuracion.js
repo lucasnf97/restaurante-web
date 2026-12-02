@@ -591,4 +591,12 @@ I18N.agregar({
     "Es una demo: el registro de Skat se inicia cuando el restaurante pasa a oficial (lo hace el administrador del sistema).": ["It is a demo: the Skat register is started when the restaurant becomes official (the system administrator does it).", "Det er en demo: Skat-registreringen startes, når restauranten bliver officiel (det gør systemadministratoren)."],
     "Registro de actividad": ["Activity log", "Aktivitetslog"],
     "Quién entró, quién cambió usuarios, permisos, contraseñas o la configuración, y quién exportó o tocó la base de datos. También lo que hizo el soporte de Chief Point dentro de tu local. Este registro no se puede modificar ni borrar.": ["Who signed in, who changed users, permissions, passwords or settings, and who exported or touched the database. Also what Chief Point support did inside your restaurant. This log can't be changed or deleted.", "Hvem der loggede ind, hvem der ændrede brugere, rettigheder, adgangskoder eller indstillinger, og hvem der eksporterede eller rørte databasen. Også hvad Chief Point-support gjorde i din restaurant. Denne log kan ikke ændres eller slettes."],
+    // Terminales del datáfono (Flatpay, 2026-12-02)
+    "🔌 Probar conexión": ["🔌 Test connection", "🔌 Test forbindelsen"],
+    "Tocá «Probar conexión» para ver las terminales.": ["Tap «Test connection» to see the terminals.", "Tryk på «Test forbindelsen» for at se terminalerne."],
+    "Terminal {0}": ["Terminal {0}", "Terminal {0}"],
+    "● Conectada": ["● Connected", "● Forbundet"],
+    "○ Desconectada": ["○ Disconnected", "○ Ikke forbundet"],
+    "Probando la conexión…": ["Testing the connection…", "Tester forbindelsen…"],
+    "No se pudo probar la conexión: {0}": ["Couldn't test the connection: {0}", "Forbindelsen kunne ikke testes: {0}"],
 });

@@ -424,6 +424,12 @@ body { font-family:'Segoe UI',sans-serif; background: var(--sup-app, #f0f2f5); m
 #sec-datafono .btn-primary:hover { background: var(--ac-h, #4338ca); }
 #sec-datafono .btn-gear { background: var(--sup, #fff); color: var(--tx-2, #374151); border:1px solid var(--bd-6, #d7dbe3); padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; }
 #sec-datafono .btn-gear:hover { border-color: var(--ac, #4f46e5); }
+/* Terminales del datáfono (Flatpay): una fila por terminal, con su estado y su nombre. */
+.df-term { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:8px 0; border-bottom:1px solid var(--bd, #e5e7eb); }
+.df-term-id { font-size:13px; font-weight:700; color: var(--tx-2, #374151); min-width:110px; }
+.df-term-con { font-size:12px; font-weight:600; white-space:nowrap; }
+.df-term-con.ok { color:#15803d; } .df-term-con.no { color:#b91c1c; } .df-term-con.nd { color: var(--tx-4, #9ca3af); }
+.df-term input { flex:1 1 180px; min-width:0; }
 .sp-chip { font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; }
 .sp-chip.libre { background:#dcfce7; color:#166534; }
 .sp-chip.ocupada { background:#fef3c7; color:#92400e; }
@@ -2206,11 +2212,14 @@ function _dfRenderCampos() {
     const key = document.getElementById('df-proveedor').value;
     const p = _dfProveedores.find(x => x.key === key);
     const cont = document.getElementById('df-campos');
-    document.getElementById('df-probar').style.display = (p && p.integrado) ? '' : 'none';
+    // Con un datáfono que elige la terminal en cada cobro (Flatpay) no hay «cobro de prueba»
+    // (cobraría de verdad: la prueba es «Probar conexión») ni «un solo datáfono compartido».
+    const elige = !!(p && p.elige_dispositivo);
+    document.getElementById('df-probar').style.display = (p && p.integrado && !elige) ? '' : 'none';
     // "Un solo datáfono compartido" solo aplica a proveedores integrados (el manual
     // se tipea a mano, no hay concurrencia de aparato que serializar).
     const compWrap = document.getElementById('df-compartido-wrap');
-    if (compWrap) compWrap.style.display = (p && p.integrado) ? '' : 'none';
+    if (compWrap) compWrap.style.display = (p && p.integrado && !elige) ? '' : 'none';
     // "Abrir TPV virtual" solo para el proveedor de prueba interactivo (simulado_interactivo).
     const abrirBtn = document.getElementById('df-abrir-terminal');
     if (abrirBtn) abrirBtn.style.display = (key === 'simulado_interactivo') ? '' : 'none';
@@ -2227,6 +2236,15 @@ function _dfRenderCampos() {
         const val = _dfConfig[c.key] != null ? _dfConfig[c.key] : (c.default != null ? c.default : '');
         const ayuda = c.ayuda ? `<div style="font-size:11.5px;color: var(--tx-4, #9ca3af);margin-top:3px;">${c.ayuda}</div>` : '';
         let input;
+        if (c.tipo === 'terminales') {
+            // Flatpay sólo da números: cada terminal se nombra acá («Barra», «Terraza»). La lista
+            // sale de «Probar conexión», que además dice si cada una está conectada.
+            return `<div class="cfg-field" style="margin-bottom:10px;">
+                <label class="cfg-label">${c.label}</label>
+                <div id="df-terminales"></div>
+                <button type="button" class="btn-gear" id="df-probar-conexion" onclick="probarConexionDatafono()"
+                        style="margin-top:8px;">🔌 Probar conexión</button>${ayuda}</div>`;
+        }
         if (c.tipo === 'select') {
             input = `<select class="cfg-input" id="df-c-${c.key}">` +
                 (c.opciones || []).map(o => `<option value="${o.v}" ${String(val) === o.v ? 'selected' : ''}>${o.l}</option>`).join('') +
@@ -2238,6 +2256,67 @@ function _dfRenderCampos() {
         return `<div class="cfg-field" style="margin-bottom:10px;">
             <label class="cfg-label">${c.label}${c.requerido ? ' *' : ''}</label>${input}${ayuda}</div>`;
     }).join('');
+    const campoTerm = p.campos.find(c => c.tipo === 'terminales');
+    if (campoTerm) _dfPintarTerminales(Array.isArray(_dfConfig[campoTerm.key]) ? _dfConfig[campoTerm.key] : []);
+}
+
+// ── Terminales del datáfono (Flatpay, 2026-12-02) ──
+function _dfPintarTerminales(lista) {
+    const cont = document.getElementById('df-terminales');
+    if (!cont) return;
+    if (!lista.length) {
+        cont.innerHTML = '<div style="font-size:12.5px;color: var(--tx-4, #9ca3af);">Tocá «Probar conexión» para ver las terminales.</div>';
+        return;
+    }
+    const estado = (c) => c === true ? ['ok', '● Conectada'] : c === false ? ['no', '○ Desconectada'] : ['nd', ''];
+    cont.innerHTML = lista.map(t => {
+        const [cls, txt] = estado(t.conectado);
+        return `<div class="df-term" data-terminal="${escHtml(t.id)}">
+            <span class="df-term-id">Terminal ${escHtml(t.id)}</span>
+            <span class="df-term-con ${cls}">${txt}</span>
+            <input class="cfg-input" type="text" maxlength="40" value="${escHtml(t.nombre || '')}"
+                   placeholder="Nombre (Barra, Terraza…)" aria-label="Nombre de la terminal ${escHtml(t.id)}">
+        </div>`;
+    }).join('');
+}
+function _dfLeerTerminales() {
+    return Array.from(document.querySelectorAll('#df-terminales [data-terminal]')).map(f => ({
+        id: f.dataset.terminal, nombre: (f.querySelector('input').value || '').trim() }));
+}
+function _dfConfigDelFormulario(key) {
+    const p = _dfProveedores.find(x => x.key === key);
+    const config = {};
+    (p && p.campos || []).forEach(c => {
+        if (c.tipo === 'terminales') { config[c.key] = _dfLeerTerminales(); return; }
+        const el = document.getElementById(`df-c-${c.key}`);
+        if (el) config[c.key] = el.value;
+    });
+    return config;
+}
+// «Probar conexión»: sin cobrar nada. Prueba lo que está en el formulario (el código guardado
+// viaja como "__GUARDADO__" y la API usa el de verdad); los nombres ya escritos se conservan.
+async function probarConexionDatafono() {
+    const key = document.getElementById('df-proveedor').value;
+    const est = document.getElementById('df-estado');
+    const btn = document.getElementById('df-probar-conexion');
+    est.textContent = 'Probando la conexión…';
+    window.UI && UI.busy(btn, true);
+    try {
+        const r = await apiFetch('/datafono/probar', { method: 'POST',
+            body: JSON.stringify({ proveedor: key, config: _dfConfigDelFormulario(key) }) });
+        est.textContent = (r && r.ok ? '✓ ' : '✗ ') + ((r && r.mensaje) || '');
+        if (r && (r.terminales || []).length) {
+            const nombres = {};
+            _dfLeerTerminales().forEach(t => { if (t.nombre) nombres[t.id] = t.nombre; });
+            _dfPintarTerminales(r.terminales.map(t => ({
+                id: t.id, conectado: t.conectado,
+                nombre: nombres[t.id] || (t.nombre && t.nombre !== 'Terminal ' + t.id ? t.nombre : '') })));
+        }
+    } catch (e) {
+        est.textContent = 'No se pudo probar la conexión: ' + ((e && e.message) || e);
+    } finally {
+        window.UI && UI.busy(btn, false);
+    }
 }
 
 // ── Pagos digitales: solapas (tarjeta / salas virtuales) ──
@@ -2425,12 +2504,7 @@ async function abrirTpvVirtual() {
 
 async function guardarDatafono() {
     const key = document.getElementById('df-proveedor').value;
-    const p = _dfProveedores.find(x => x.key === key);
-    const config = {};
-    (p && p.campos || []).forEach(c => {
-        const el = document.getElementById(`df-c-${c.key}`);
-        if (el) config[c.key] = el.value;
-    });
+    const config = _dfConfigDelFormulario(key);
     // `compartido` va SEPARADO del driver (proveedor/config): el backend lo guarda en
     // sistema_config y NO lo mezcla con guardar_config (que comparte el path del token).
     const compartido = !!document.getElementById('df-compartido')?.checked;
