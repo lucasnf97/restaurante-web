@@ -2242,8 +2242,13 @@ function _dfRenderCampos() {
             return `<div class="cfg-field" style="margin-bottom:10px;">
                 <label class="cfg-label">${c.label}</label>
                 <div id="df-terminales"></div>
-                <button type="button" class="btn-gear" id="df-probar-conexion" onclick="probarConexionDatafono()"
-                        style="margin-top:8px;">🔌 Probar conexión</button>${ayuda}</div>`;
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                    <button type="button" class="btn-gear" id="df-probar-conexion" onclick="probarConexionDatafono()">🔌 Probar conexión</button>
+                    <input class="cfg-input" id="df-term-nueva" type="text" maxlength="64" style="flex:1 1 140px;min-width:0;"
+                           placeholder="Nº de terminal (a mano)" aria-label="Número de terminal a agregar a mano">
+                    <button type="button" class="btn-gear" id="df-term-agregar" onclick="agregarTerminalDatafono()">＋ Agregar</button>
+                </div>
+                <div id="df-forma" style="display:none;margin-top:8px;"></div>${ayuda}</div>`;
         }
         if (c.tipo === 'select') {
             input = `<select class="cfg-input" id="df-c-${c.key}">` +
@@ -2279,6 +2284,17 @@ function _dfPintarTerminales(lista) {
         </div>`;
     }).join('');
 }
+// Una terminal cargada a mano (el número del portal de Flatpay → Enheder → Terminaler), por si
+// «Probar conexión» no la reconoce (la forma de la respuesta de Flatpay no está documentada).
+function agregarTerminalDatafono() {
+    const inp = document.getElementById('df-term-nueva');
+    const id = (inp.value || '').trim();
+    if (!id) return;
+    const lista = _dfLeerTerminales();
+    if (!lista.some(t => t.id === id)) lista.push({ id, nombre: '' });
+    _dfPintarTerminales(lista);
+    inp.value = '';
+}
 function _dfLeerTerminales() {
     return Array.from(document.querySelectorAll('#df-terminales [data-terminal]')).map(f => ({
         id: f.dataset.terminal, nombre: (f.querySelector('input').value || '').trim() }));
@@ -2305,6 +2321,22 @@ async function probarConexionDatafono() {
         const r = await apiFetch('/datafono/probar', { method: 'POST',
             body: JSON.stringify({ proveedor: key, config: _dfConfigDelFormulario(key) }) });
         est.textContent = (r && r.ok ? '✓ ' : '✗ ') + ((r && r.mensaje) || '');
+        // Sin terminales reconocidas: la FORMA de la respuesta (sin ningún dato), para ajustar
+        // el sistema; mientras tanto se pueden cargar a mano.
+        const forma = document.getElementById('df-forma');
+        if (forma) {
+            if (r && r.forma) {
+                forma.style.display = '';
+                forma.innerHTML = '<details open><summary style="font-size:12.5px;cursor:pointer;">'
+                    + 'Lo que respondió Flatpay (sólo la forma, sin datos): mandásela a soporte</summary>'
+                    + '<pre style="font-size:11.5px;white-space:pre-wrap;background: var(--sup-2, #f9fafb);'
+                    + 'border:1px solid var(--bd, #e5e7eb);border-radius:8px;padding:8px;margin:6px 0 0;">'
+                    + escHtml(JSON.stringify(r.forma, null, 2)) + '</pre></details>';
+            } else {
+                forma.style.display = 'none';
+                forma.innerHTML = '';
+            }
+        }
         if (r && (r.terminales || []).length) {
             const nombres = {};
             _dfLeerTerminales().forEach(t => { if (t.nombre) nombres[t.id] = t.nombre; });

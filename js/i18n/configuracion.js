@@ -599,4 +599,6 @@ I18N.agregar({
     "○ Desconectada": ["○ Disconnected", "○ Ikke forbundet"],
     "Probando la conexión…": ["Testing the connection…", "Tester forbindelsen…"],
     "No se pudo probar la conexión: {0}": ["Couldn't test the connection: {0}", "Forbindelsen kunne ikke testes: {0}"],
+    "＋ Agregar": ["＋ Add", "＋ Tilføj"],
+    "Lo que respondió Flatpay (sólo la forma, sin datos): mandásela a soporte": ["What Flatpay answered (only the shape, no data): send it to support", "Hvad Flatpay svarede (kun formen, ingen data): send det til support"],
 });

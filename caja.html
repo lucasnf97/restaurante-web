@@ -1820,7 +1820,7 @@ function cajaCerradaOk(res) {
 const DF_SR_MOTIVO = {
     sin_pago: "Cobrado en la terminal, sin registrar el pago",
     sin_registrar: "Devuelto en la terminal, sin registrar la devolución",
-    pendiente: "En curso: se resuelve solo",
+    pendiente: "En curso en la terminal",
     revisar: "A revisar: no cuadra con lo que se pidió",
 };
 function dfEsc(v) {
@@ -1849,8 +1849,14 @@ async function dfCargarSinResolver() {
         if (o.motivo === "sin_registrar") {
             acc += `<button class="btn btn-secondary" onclick="dfRegistrarDevolucion(${o.id})">Registrar devolución</button>`;
         }
-        if (o.motivo !== "pendiente") {
+        // Una devolución real se registra (queda en el registro de ventas), no se da por revisada.
+        if (o.motivo === "sin_pago" || o.motivo === "revisar") {
             acc += `<button class="btn btn-secondary" onclick="dfRevisado(${o.id})">Revisado…</button>`;
+        }
+        // Una pendiente que Flatpay no resuelve (terminal apagada…) traba la terminal y el cierre:
+        // pasados 10 minutos se puede dar por perdida (se intenta cancelar en la terminal).
+        if (o.motivo === "pendiente" && (o.minutos || 0) >= 10) {
+            acc += `<button class="btn btn-secondary" onclick="dfDarPorPerdida(${o.id})">Dar por perdida…</button>`;
         }
         return `<div class="df-sr-fila" data-op="${o.id}">
             <div class="df-sr-info">
@@ -1876,6 +1882,15 @@ async function dfRevisado(id) {
     try {
         await api.post(`/datafono/operaciones/${id}/revisado`, { motivo: motivo.trim() });
     } catch (e) { alert("No se pudo marcar: " + ((e && e.message) || e)); }
+    await dfCargarSinResolver();
+}
+async function dfDarPorPerdida(id) {
+    const motivo = prompt("¿Por qué se da por perdido este cobro? Se intenta cancelar en la terminal; si Flatpay dice después que se cobró, vuelve a esta lista.");
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) { alert("Escribí el motivo (5 letras como mínimo)."); return; }
+    try {
+        await api.post(`/datafono/operaciones/${id}/dar-por-perdida`, { motivo: motivo.trim() });
+    } catch (e) { alert("No se pudo: " + ((e && e.message) || e)); }
     await dfCargarSinResolver();
 }
 async function cajaCerrarConCobrosSinResolver(det, cuerpo) {

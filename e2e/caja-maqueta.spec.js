@@ -52,7 +52,23 @@ test.describe("Caja: cobros con tarjeta sin resolver", () => {
     await expect(filas.nth(0)).toContainText("0043");
     await expect(filas.nth(0).getByRole("button", { name: /Revisado/ })).toBeVisible();
     await expect(filas.nth(1).getByRole("button", { name: /Registrar/ })).toBeVisible();
-    await expect(filas.nth(2).getByRole("button", { name: /Revisado|Registrar/ })).toHaveCount(0);
+    // Una devolución real se registra, no se «da por revisada» (revisión M4).
+    await expect(filas.nth(1).getByRole("button", { name: /Revisado/ })).toHaveCount(0);
+    await expect(filas.nth(2).getByRole("button", { name: /Revisado|Registrar|perdida/ })).toHaveCount(0);
+  });
+
+  test("una pendiente vieja se puede dar por perdida con un motivo", async ({ page }) => {
+    // Revisión I2: una pendiente que Flatpay nunca resuelve trababa la terminal y el cierre.
+    const vieja = { ...SIN_RESOLVER[2], id: 10, minutos: 15 };
+    const { pedidos } = await abrir(page, "caja.html", { respuestas: {
+      ...ABIERTA, "/datafono/sin-resolver": [SIN_RESOLVER[2], vieja],
+      "/datafono/operaciones/10/dar-por-perdida": { mensaje: "Dada por perdida" } } });
+    await expect(page.locator('#df-sin-resolver [data-op="9"]').getByRole("button", { name: /perdida/ }))
+      .toHaveCount(0);
+    dialogos(page, ["La terminal se apagó a mitad del cobro", undefined]);
+    await page.locator('#df-sin-resolver [data-op="10"]').getByRole("button", { name: /perdida/ }).click();
+    await expect.poll(() => pedidos.filter((p) => p.ruta === "/datafono/operaciones/10/dar-por-perdida")
+      .map((p) => p.cuerpo.motivo)).toEqual(["La terminal se apagó a mitad del cobro"]);
   });
 
   test("«Registrar» registra la devolución con un toque", async ({ page }) => {

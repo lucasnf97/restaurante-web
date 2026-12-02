@@ -542,6 +542,25 @@ test.describe("Configuración: Flatpay", () => {
     await expect(filas.nth(0).locator("input")).toHaveValue("Barra");
   });
 
+  test("si Flatpay no devuelve terminales reconocibles: muestra la forma y se carga una a mano", async ({ page }) => {
+    // Revisión I1: la forma de /socket/terminals no está documentada; sin esto no había cómo cobrar.
+    const { pedidos } = await abrir(page, "configuracion.html", { hash: "#skat", respuestas: fp({}, {
+      ok: false, api: true, terminales: [],
+      forma: { guid: "texto", lista: ["lista de 1", { codigo: "texto" }] },
+      mensaje: "El código funciona, pero Flatpay no devolvió ninguna terminal." }) });
+    await page.locator("#df-probar-conexion").click();
+    await expect(page.locator("#df-forma")).toContainText("lista");
+    await page.fill("#df-term-nueva", "1850767075");
+    await page.locator("#df-term-agregar").click();
+    await expect(page.locator('#df-terminales [data-terminal="1850767075"]')).toHaveCount(1);
+    await page.locator('#df-terminales [data-terminal="1850767075"] input').fill("Barra");
+    await page.locator("#pd-tarjeta .btn-primary").click();
+    await expect.poll(() => pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/datafono/config").length)
+      .toBe(1);
+    const put = pedidos.filter((p) => p.metodo === "PUT" && p.ruta === "/datafono/config").pop();
+    expect(put.cuerpo.config.terminales).toEqual([{ id: "1850767075", nombre: "Barra" }]);
+  });
+
   test("sin conexión con Flatpay muestra el mensaje", async ({ page }) => {
     await abrir(page, "configuracion.html", { hash: "#skat", respuestas: fp({}, {
       ok: false, api: false, terminales: [],
